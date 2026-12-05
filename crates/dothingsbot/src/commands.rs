@@ -48,11 +48,20 @@ impl PlayerCommand {
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// `ProcessCommand(e, skipQueue)`. An exception inside the original (a
-/// malformed portal gem entry) ended the handler; here it is logged.
-pub fn process_command(machine: &mut Machine, cx: &mut Ctx<'_>, e: &ChatCommand, skip_queue: bool) {
+/// malformed portal gem entry, a null recipe name) ended the handler; here
+/// it is logged. Returns whether it did (the queue's dispatch then ends
+/// the tick, as the exception ended the original's `Think`).
+pub fn process_command(
+    machine: &mut Machine,
+    cx: &mut Ctx<'_>,
+    e: &ChatCommand,
+    skip_queue: bool,
+) -> bool {
     if let Err(error) = process(machine, cx, e, skip_queue) {
         cx.exception("DoThingsBot.ProcessCommand", &error);
+        return true;
     }
+    false
 }
 
 fn idle_or_replayed(machine: &Machine, skip_queue: bool) -> bool {

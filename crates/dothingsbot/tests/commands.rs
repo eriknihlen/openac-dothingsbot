@@ -307,3 +307,40 @@ fn messages_and_gifts_are_logged_and_thanked() {
         .copied();
     assert_eq!(stats, Some(1000));
 }
+
+#[test]
+fn a_queued_job_whose_dispatch_throws_stays_at_the_head_and_is_retried() {
+    const SAME_KEY: &str = "Error: An item with the same key has already been added.";
+    let mut game = game();
+    let mut bot = running(&mut game);
+    // Two portal gem commands differing only in case: PortalGemCommands()
+    // threw for every command that reached it.
+    bot.with(&mut game, |_, cx| {
+        let dothingsbot::bot::Shared { config, log, .. } = &mut *cx.bot;
+        config.set(
+            cx.game,
+            log,
+            |v| &mut v.portals.portal_gems,
+            vec![
+                "town|Town Gem|0|1".to_owned(),
+                "Town|Other Gem|0|1".to_owned(),
+            ],
+        );
+    });
+    bot.shared
+        .queue
+        .push(commands::PlayerCommand::new("Al", "town"));
+    game.clear_actions();
+    tick(&mut bot, &mut game, 3100 / 60);
+    let thrown = common::echoes(&game)
+        .iter()
+        .filter(|e| *e == SAME_KEY)
+        .count();
+    // Once a second, the entry never removed.
+    assert_eq!(thrown, 3);
+    assert_eq!(
+        bot.shared.queue,
+        vec![commands::PlayerCommand::new("Al", "town")]
+    );
+    assert!(bot.machine.is_in_state("BotIdleState"));
+}

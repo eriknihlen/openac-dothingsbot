@@ -166,6 +166,10 @@ Kept on purpose (a fix would be a separate change):
 41. With `,` as the decimal separator, the Nav page's distance box shows its
     value with `.` but reads it back with `,`, so leaving the box holding
     `1.5` sets 15.
+42. A queued job whose command fails (two portal gem commands that differ
+    only in case make every portal gem lookup fail) stays at the head of
+    the queue and is tried again every second, logging each time; the
+    queue behind it waits.
 
 ## Building
 

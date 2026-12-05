@@ -534,7 +534,12 @@ pub fn think(machine: &mut Machine, cx: &mut Ctx<'_>) {
                 arguments: arguments.or_else(|| Some(String::new())),
                 text: head.command.clone(),
             };
-            commands::process_command(machine, cx, &e, true);
+            if commands::process_command(machine, cx, &e, true) {
+                // The exception left the original's Think: the entry stays
+                // at the head (tried again a second later) and the rest of
+                // this tick is skipped.
+                return;
+            }
             if !cx.bot.queue.is_empty() {
                 cx.bot.queue.remove(0);
             }
@@ -679,7 +684,7 @@ fn deliver_to_orphans(cx: &mut Ctx<'_>, event: &BotEvent) {
 pub fn raise_command(machine: &mut Machine, cx: &mut Ctx<'_>, command: &ChatCommand) {
     gifts::on_command(cx, command);
     if cx.bot.is_running && cx.bot.is_logged_in {
-        commands::process_command(machine, cx, command, false);
+        let _ = commands::process_command(machine, cx, command, false);
     }
     let event = BotEvent::Command(command.clone());
     deliver_to_orphans(cx, &event);
