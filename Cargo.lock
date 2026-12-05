@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "dothingsbot"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ac-plugin-abi",
  "ac-plugin-ui",
