@@ -79,6 +79,11 @@ pub struct Shared {
     pub last_combat_state_command: Option<i64>,
     /// Requests for the windows.
     pub ui: UiRequests,
+    /// Child machines of exited parent states whose current state still
+    /// listens: the original stopped a child machine without calling its
+    /// state's `Exit`, so that state kept its event handlers until the
+    /// plugin unloaded. They hear every event before the live machine.
+    pub orphaned_machines: Vec<Machine>,
     last_dequeue: i64,
 }
 
@@ -109,6 +114,7 @@ impl Shared {
             pending_confirmation: None,
             last_combat_state_command: None,
             ui: UiRequests::default(),
+            orphaned_machines: Vec::new(),
             last_dequeue: now,
         }
     }
@@ -292,6 +298,7 @@ impl DoThingsBot {
             cx.bot.stats = Stats::new(cx);
             // `new DoThingsBot()`: a fresh machine, queue and job state.
             *machine = Machine::new();
+            cx.bot.orphaned_machines.clear();
             cx.bot.chat.on_login(cx.now);
             cx.bot.queue.clear();
             cx.bot.current_bundle = None;
@@ -610,7 +617,22 @@ pub fn on_event(machine: &mut Machine, cx: &mut Ctx<'_>, event: &BotEvent) {
         }
         _ => {}
     }
+    deliver_to_orphans(cx, event);
     machine.deliver(cx, event);
+}
+
+/// Hands an event to the orphaned child machines (see
+/// [`Shared::orphaned_machines`]), oldest first.
+fn deliver_to_orphans(cx: &mut Ctx<'_>, event: &BotEvent) {
+    if cx.bot.orphaned_machines.is_empty() {
+        return;
+    }
+    let mut orphans = std::mem::take(&mut cx.bot.orphaned_machines);
+    for orphan in &mut orphans {
+        orphan.deliver(cx, event);
+    }
+    orphans.append(&mut cx.bot.orphaned_machines);
+    cx.bot.orphaned_machines = orphans;
 }
 
 /// `ChatManager.RaiseChatCommandEvent`: the Messages page, the dispatcher
@@ -620,5 +642,7 @@ pub fn raise_command(machine: &mut Machine, cx: &mut Ctx<'_>, command: &ChatComm
     if cx.bot.is_running && cx.bot.is_logged_in {
         commands::process_command(machine, cx, command, false);
     }
-    machine.deliver(cx, &BotEvent::Command(command.clone()));
+    let event = BotEvent::Command(command.clone());
+    deliver_to_orphans(cx, &event);
+    machine.deliver(cx, &event);
 }

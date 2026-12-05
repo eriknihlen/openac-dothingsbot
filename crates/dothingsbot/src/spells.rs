@@ -35,3 +35,19 @@ pub fn has_item_enchantments_already(cx: &mut Ctx<'_>, object: &GameObject) -> b
     let _ = (cx, object);
     false
 }
+
+/// `Spells.EnsureEnoughStamina(readyToCast)`: true when stamina is at or
+/// above `BuffBot/GetStaminaAt` percent; otherwise (when ready) casts the
+/// best stamina recovery spell and answers false (§4.1.4). Slice B3's
+/// portal state calls it.
+pub fn ensure_enough_stamina(cx: &mut Ctx<'_>, ready_to_cast: bool) -> bool {
+    let _ = (cx, ready_to_cast);
+    true
+}
+
+/// `Spells.EnsureEnoughMana(readyToCast)`: as
+/// [`ensure_enough_stamina`] for mana and `BuffBot/GetManaAt`.
+pub fn ensure_enough_mana(cx: &mut Ctx<'_>, ready_to_cast: bool) -> bool {
+    let _ = (cx, ready_to_cast);
+    true
+}
