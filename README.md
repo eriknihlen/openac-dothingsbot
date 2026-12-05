@@ -69,6 +69,13 @@ server ids, valid on the same server.
   crashed the original; the port skips that include.
 - A missing `tools.xml` is logged and the bot starts with no recipes; the
   original failed to start.
+- Windows: the stats window draws as soon as it is opened (the original
+  waited for the next refresh while the bot was stopped); the stamina
+  slider's label always keeps its `%`; after "Add Selected Gem" the gem list
+  does not scroll to the new row (plugin lists cannot be scrolled from
+  code); in the profile manager a family moved back to the left list always
+  shows again (the original sometimes hid it until reopened), and with no
+  buff profiles at all the window shows nothing (the original hung).
 
 ## Known issues inherited from DoThingsBot
 
