@@ -5,6 +5,7 @@
 
 use openac_plugin_compat::json::{self, JsonNumber, JsonValue, newtonsoft};
 
+use crate::lenient_json;
 use crate::util::{OrderedMap, round_digits};
 
 /// The writer options: indented, .NET Framework numbers, CRLF.
@@ -264,23 +265,39 @@ impl PlayerData {
         newtonsoft::to_string(&doc, &JSON_OPTIONS)
     }
 
-    /// `JsonConvert.DeserializeObject<PlayerData>(json)`: missing members
-    /// keep their defaults, unknown ones are ignored.
+    /// [`Self::read_json`] for a document that holds an object.
+    ///
+    /// # Errors
+    /// As [`Self::read_json`], and a document with no object (`null`,
+    /// empty).
+    pub fn from_json(text: &str) -> Result<Self, String> {
+        Self::read_json(text)?.ok_or_else(|| "The document holds no PlayerData (null).".to_owned())
+    }
+
+    /// `JsonConvert.DeserializeObject<PlayerData>(json)` with Newtonsoft's
+    /// leniency ([`lenient_json`]): members bound by name (exactly, then
+    /// ignoring case), missing ones keep their defaults, unknown ones are
+    /// ignored; none for a document that is `null` or empty.
     ///
     /// # Errors
     /// Not JSON, not an object, or a member of the wrong type (Newtonsoft
     /// threw; the caller deletes the file).
-    pub fn from_json(text: &str) -> Result<Self, String> {
-        let doc = json::parse(text).map_err(|e| e.to_string())?;
-        let JsonValue::Object(members) = doc else {
-            return Err("Unexpected JSON token when reading PlayerData.".to_owned());
+    pub fn read_json(text: &str) -> Result<Option<Self>, String> {
+        let doc = lenient_json::parse(text)?;
+        let members = match doc {
+            JsonValue::Object(members) => members,
+            JsonValue::Null => return Ok(None),
+            _ => return Err("Unexpected JSON token when reading PlayerData.".to_owned()),
         };
         // The constructor's `owner` is not in the document: PlayerName null
         // until the member sets it.
         let mut d = Self::new("");
         d.player_name = None;
         for (name, value) in &members {
-            match name.as_str() {
+            let Some(field) = lenient_json::member_name(name, FIELDS) else {
+                continue;
+            };
+            match field {
                 "PlayerName" => d.player_name = read_string_opt(value)?,
                 "balance" => d.balance = read_i64(value)?,
                 "lowestSuccessfulTinkerChance" => {
@@ -326,9 +343,43 @@ impl PlayerData {
                 _ => {}
             }
         }
-        Ok(d)
+        Ok(Some(d))
     }
 }
+
+/// `PlayerData`'s fields, as its JSON contract names them.
+const FIELDS: &[&str] = &[
+    "PlayerName",
+    "balance",
+    "lowestSuccessfulTinkerChance",
+    "lowestSuccessfulTinkerChanceDescription",
+    "highestFailedTinkerChance",
+    "highestFailedTinkerChanceDescription",
+    "currentImbueLandedStreak",
+    "highestImbueLandedStreak",
+    "currentImbueFailedStreak",
+    "highestImbueFailedStreak",
+    "salvageBagsUsed",
+    "itemsBlownUpBySalvageType",
+    "imbuesLandedBySalvageType",
+    "imbuesFailedBySalvageType",
+    "portalsSummoned",
+    "commandsIssued",
+    "totalBuffsCast",
+    "totalBuffProfilesCast",
+    "fizzles",
+    "totalTimeSpentBuffing",
+    "itemIds",
+    "buffIds",
+    "stolenItemIds",
+    "missingItemIds",
+    "itemDescriptions",
+    "itemNames",
+    "burnedComponents",
+    "donations",
+    "recipe",
+    "jobType",
+];
 
 /// `Math.Round((double)landed / (landed + failed), 4) * 100`.
 #[must_use]
@@ -394,6 +445,11 @@ pub(crate) fn read_i64(v: &JsonValue) -> Result<i64, String> {
             .map_err(|_| format!("Value was either too large or too small for an Int64: {t}.")),
         _ => {
             let f = read_f64(v)?;
+            if !f.is_finite() {
+                return Err(format!(
+                    "Value was either too large or too small for an Int64: {f}."
+                ));
+            }
             #[allow(clippy::cast_possible_truncation)]
             Ok(f.round() as i64)
         }
@@ -407,6 +463,11 @@ pub(crate) fn read_u64(v: &JsonValue) -> Result<u64, String> {
             .map_err(|_| format!("Value was either too large or too small for a UInt64: {t}.")),
         _ => {
             let f = read_f64(v)?;
+            if !f.is_finite() {
+                return Err(format!(
+                    "Value was either too large or too small for a UInt64: {f}."
+                ));
+            }
             if f < 0.0 {
                 return Err("Value was either too large or too small for a UInt64.".to_owned());
             }

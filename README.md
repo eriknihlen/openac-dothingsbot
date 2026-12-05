@@ -70,6 +70,8 @@ server ids, valid on the same server.
   the port handles each tell once.
 - A buff profile that includes itself, directly or through other profiles,
   crashed the original; the port skips that include.
+- A `stats.json` that holds only `null` (or nothing) is logged and the
+  stats start fresh; the original loaded no stats object at all.
 - A missing `tools.xml` is logged and the bot starts with no recipes; the
   original failed to start.
 - Windows: the stats window draws as soon as it is opened (the original

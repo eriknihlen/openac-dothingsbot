@@ -300,8 +300,10 @@ impl ItemBundle {
         }
     }
 
-    /// `LoadPlayerData`: a file that does not parse is deleted and the data
-    /// starts fresh (`DidLoad` false).
+    /// `LoadPlayerData`: a file that does not parse (as Newtonsoft read it)
+    /// is deleted and the data starts fresh (`DidLoad` false). A file
+    /// holding `null` or nothing parsed to no data; the original then threw
+    /// reading it, logged that, deleted the file and kept no data.
     fn load_player_data(&mut self, cx: &mut Ctx<'_>) {
         let path = self.json_path(cx);
         let text = match storage::read_text(cx.game, Root::Data, &path) {
@@ -312,10 +314,20 @@ impl ItemBundle {
             }
         };
         let mut data = match text {
-            Some(text) => match PlayerData::from_json(&text) {
-                Ok(d) => {
+            Some(text) => match PlayerData::read_json(&text) {
+                Ok(Some(d)) => {
                     self.did_load = true;
                     d
+                }
+                Ok(None) => {
+                    self.did_load = true;
+                    self.player_data = None;
+                    cx.exception(
+                        "ItemBundle.LoadPlayerData",
+                        "Object reference not set to an instance of an object.",
+                    );
+                    let _ = cx.game.storage_delete(&path);
+                    return;
                 }
                 Err(_) => {
                     self.player_data = Some(PlayerData::new(&self.owner()));

@@ -12,12 +12,13 @@
 
 use std::fmt::Write as _;
 
-use openac_plugin_compat::json::{self, JsonValue};
+use openac_plugin_compat::json::JsonValue;
 use openac_plugin_compat::text;
 
 use crate::bot::Ctx;
 use crate::buffs::BuffProfile;
 use crate::game::BotEvent;
+use crate::lenient_json;
 use crate::spells::{Family, family};
 
 /// The original's request timeout, milliseconds.
@@ -113,7 +114,7 @@ fn set<V>(list: &mut Vec<(String, V)>, key: &str, value: V) {
 /// included, where the original then dereferenced null), a skill or field
 /// of the wrong shape.
 pub fn parse(json_text: &str) -> Result<TreeStatsCharacter, String> {
-    let value = json::parse(json_text).map_err(|e| e.to_string())?;
+    let value = lenient_json::parse(json_text)?;
     if !matches!(value, JsonValue::Object(_)) {
         return Err("The page is not a JSON object.".to_owned());
     }

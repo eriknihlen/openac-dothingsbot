@@ -17,6 +17,7 @@
 //! - [`config`], [`settings_file`], [`xml`]: `config.xml` as MagTools'
 //!   `SettingsFile` read and wrote it;
 //! - [`bundle`], [`player_data`]: a job and the customer files;
+//!   [`lenient_json`]: how Newtonsoft read them;
 //! - [`stats`], [`announcements`], [`components`]: stats and spam;
 //! - [`gifts`]: thanks for gifts, the message log;
 //! - [`storage`], [`util`]: file layout, logs, .NET text of numbers;
@@ -35,6 +36,7 @@ pub mod config;
 pub mod fsm;
 pub mod game;
 pub mod gifts;
+pub mod lenient_json;
 pub mod lost_items;
 pub mod monster_detector;
 pub mod player_data;

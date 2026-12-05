@@ -5,6 +5,7 @@
 
 mod common;
 
+use dothingsbot::bundle::ItemBundle;
 use dothingsbot::commands::{PlayerCommand, parse_queue_xml, queue_xml};
 use dothingsbot::config::Config;
 use dothingsbot::game::fake::FakeGame;
@@ -211,4 +212,57 @@ fn stats_json_is_written_as_newtonsoft_wrote_it_and_reads_back() {
     assert_eq!(g.to_json(), golden_text("stats_some.json"));
     let read = GlobalStats::from_json(&golden_text("stats_some.json")).expect("parses");
     assert_eq!(read, g);
+}
+
+/// A player file edited by hand the ways Newtonsoft.Json 11 still read.
+const HAND_EDITED_PLAYER: &str = "// Bob's file, fixed by hand\r\n{\r\n  PlayerName: 'Bob',\r\n  /* he paid */ \"Balance\": 25,\r\n  'lowestSuccessfulTinkerChance': NaN,\r\n  \"highestFailedTinkerChance\": Infinity,\r\n  \"stolenItemIds\": [ -2147300000, ],\r\n  \"donations\": { 'Pyreal': 1000, },\r\n  \"JOBTYPE\": \"buff\",\r\n  \"jobType\": \"tinker\",\r\n}\r\n";
+
+#[test]
+fn a_hand_edited_player_file_loads_as_newtonsoft_read_it() {
+    let read = PlayerData::from_json(HAND_EDITED_PLAYER).expect("Newtonsoft read it");
+    assert_eq!(read.player_name.as_deref(), Some("Bob"));
+    assert_eq!(read.balance, 25);
+    assert!(read.lowest_successful_tinker_chance.is_nan());
+    assert!(read.highest_failed_tinker_chance.is_infinite());
+    assert_eq!(read.stolen_item_ids, vec![-2_147_300_000]);
+    assert_eq!(read.donations.get(&"Pyreal".to_owned()), Some(&1000));
+    // Both members bind to the field; the later one wins.
+    assert_eq!(read.job_type, "tinker");
+    // Through the bundle: loaded, not deleted.
+    let mut game = game();
+    let key = Paths::new("Coldeve", "Bot").user("Bob");
+    game.data
+        .insert(key.clone(), HAND_EDITED_PLAYER.as_bytes().to_vec());
+    let mut bot = common::logged_in(&mut game);
+    let bundle = bot.with(&mut game, |_, cx| ItemBundle::for_player(cx, "Bob"));
+    assert!(bundle.did_load);
+    assert_eq!(bundle.player_data.as_ref().map(|d| d.balance), Some(25));
+    assert!(game.data.contains_key(&key));
+}
+
+#[test]
+fn a_player_file_newtonsoft_refused_is_deleted() {
+    for bad in [
+        "{ \"balance\": NaN }",
+        "{ \"balance\": 1 } trailing",
+        "{ \"balance\": 1 /* open",
+        "[ 1 ]",
+    ] {
+        let mut game = game();
+        let key = Paths::new("Coldeve", "Bot").user("Bob");
+        game.data.insert(key.clone(), bad.as_bytes().to_vec());
+        let mut bot = common::logged_in(&mut game);
+        let bundle = bot.with(&mut game, |_, cx| ItemBundle::for_player(cx, "Bob"));
+        assert!(!bundle.did_load, "{bad}");
+        assert!(!game.data.contains_key(&key), "{bad}");
+    }
+}
+
+#[test]
+fn a_hand_edited_stats_json_loads_as_newtonsoft_read_it() {
+    let text = "{\r\n  // totals\r\n  uptime: 86400,\r\n  'MostRecentDonation': 'Bob gave me Pyreal x1',\r\n  \"commandsIssued\": { \"tinker\": 4, },\r\n}";
+    let read = GlobalStats::from_json(text).expect("Newtonsoft read it");
+    assert_eq!(read.uptime, 86400);
+    assert_eq!(read.most_recent_donation, "Bob gave me Pyreal x1");
+    assert_eq!(read.commands_issued.get(&"tinker".to_owned()), Some(&4));
 }

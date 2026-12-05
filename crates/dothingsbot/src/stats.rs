@@ -6,17 +6,53 @@
 //! saved only by the portal and donation calls (the other updates to a
 //! player who is not the current owner are lost, as in the original).
 
-use openac_plugin_compat::json::{self, JsonValue, newtonsoft};
+use openac_plugin_compat::json::{JsonValue, newtonsoft};
 
 use crate::bot::Ctx;
 use crate::bundle::{BundleRef, ItemBundle};
 use crate::game::{LongKey, Root};
+use crate::lenient_json;
 use crate::player_data::{
     JSON_OPTIONS, PlayerData, counts_value, f64_value, i32_value, imbue_percentage, read_counts,
     read_f64, read_i32, read_string, read_u64, u64_value,
 };
 use crate::storage;
 use crate::util::{self, OrderedMap, round_half_even};
+
+/// `GlobalStats`'s fields, as its JSON contract names them.
+const GLOBAL_FIELDS: &[&str] = &[
+    "salvageBagsUsed",
+    "nonImbuesFailed",
+    "imbuesLandedBySalvageType",
+    "imbuesFailedBySalvageType",
+    "commandsIssued",
+    "donations",
+    "mostRecentDonation",
+    "lowestSuccessfulTinkerChance",
+    "lowestSuccessfulTinkerChanceDescription",
+    "highestFailedTinkerChance",
+    "highestFailedTinkerChanceDescription",
+    "highestPlayerImbueLandedStreak",
+    "highestPlayerImbueLandedStreakName",
+    "highestPlayerImbueFailedStreak",
+    "highestPlayerImbueFailedStreakName",
+    "currentImbueLandedStreak",
+    "highestImbueLandedStreak",
+    "currentImbueFailedStreak",
+    "highestImbueFailedStreak",
+    "portalsSummoned",
+    "selfBuffsCasted",
+    "playerBuffsCasted",
+    "buffProfilesCasted",
+    "fizzles",
+    "burnedComponents",
+    "operatingCost",
+    "operatingRevenue",
+    "timeSpentBuffing",
+    "timeSpentSelfBuffing",
+    "uptime",
+    "startingUptime",
+];
 
 /// `stats.json` (`GlobalStats`).
 #[derive(Debug, Clone, PartialEq)]
@@ -211,18 +247,23 @@ impl GlobalStats {
         newtonsoft::to_string(&doc, &JSON_OPTIONS)
     }
 
-    /// `JsonConvert.DeserializeObject<GlobalStats>(json)`.
+    /// `JsonConvert.DeserializeObject<GlobalStats>(json)` with Newtonsoft's
+    /// leniency ([`lenient_json`]); members bound by name, exactly, then
+    /// ignoring case.
     ///
     /// # Errors
-    /// Not JSON or a member of the wrong type.
+    /// Not JSON, not an object (a `null` or empty document, from which the
+    /// original got no stats at all), or a member of the wrong type.
     pub fn from_json(text: &str) -> Result<Self, String> {
-        let doc = json::parse(text).map_err(|e| e.to_string())?;
-        let JsonValue::Object(members) = doc else {
+        let JsonValue::Object(members) = lenient_json::parse(text)? else {
             return Err("Unexpected JSON token when reading GlobalStats.".to_owned());
         };
         let mut s = Self::default();
         for (name, v) in &members {
-            match name.as_str() {
+            let Some(field) = lenient_json::member_name(name, GLOBAL_FIELDS) else {
+                continue;
+            };
+            match field {
                 "salvageBagsUsed" => read_counts(v, &mut s.salvage_bags_used)?,
                 "nonImbuesFailed" => read_counts(v, &mut s.non_imbues_failed)?,
                 "imbuesLandedBySalvageType" => {
