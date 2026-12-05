@@ -13,7 +13,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 2.1 | Inbound parsing: tells → commands, local `whereto`, gifts regex | A | done | `chat.rs` :: `a_tell_becomes_a_command…`, `names_outside…`, `whereto_in_local_chat…`; `commands.rs` :: `messages_and_gifts…` |
 | 2.2 | Job dispatch rules: idle-or-replayed, queue replies, unknown commands | A | done | `commands.rs` :: `a_job_while_busy…`, `unknown_commands…`; `states.rs` :: `the_owner_of_a_running_job…` |
 | 2.3 | Customer commands (every row; buff, recipe, tool, recipes, comps, profiles call B1/B2 data) | A | done (B data stubbed) | `commands.rs` :: `every_command…`, `gates_answer…`, `remove_never_removes…`, `whereto_names…`, `the_skills_job_runs…` |
-| 2.4 | Commands consumed by job states (B3: `cancel` in trading, from any player) | B1–B3 | B3 done; B1, B2 stub | `b3_trading.rs` :: `cancel_declines…` |
+| 2.4 | Commands consumed by job states (B3: `cancel` in trading, from any player; B1: `cancel` in buffing, from the owner only) | B1–B3 | B1, B3 done; B2 stub | `b3_trading.rs` :: `cancel_declines…`; `b1_states.rs` :: `the_owner_can_cancel…` |
 | 2.5 | Operator `/dtb` commands | A | done | `commands.rs` :: `operator_commands…` |
 | 2.6 | Outbound pipeline: 3 s quiet, 500 ms / 8 per 9 s, duplicates, commands first, spam format | A | done | `chat.rs` :: `the_outbound_queue…`, `a_duplicate…`, `a_line_break…`, `a_command_goes_out_first…`, `spam_becomes…` |
 | 2.7 | Help texts, infinites line | A | done | `commands.rs` :: `every_command…`, `help_topics…` |
@@ -31,7 +31,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 3.4 | `BotCheckSkillsState` | A | done | `commands.rs` :: `the_skills_job_runs…` |
 | 3.4 | `BotFinishState` | A | done | `states.rs` :: `finish_saves_unpauses…` |
 | 3.4 | `BotCheckStolenItemsState` (dead code) | A | done | — |
-| 3.4 | `BotBuffingState`, `BotBuffing_EnsureBuffedState`, `BotBuffing_FinishedState`, `BotBuffState` | B1 | stub | — |
+| 3.4 | `BotBuffingState`, `BotBuffing_EnsureBuffedState`, `BotBuffing_FinishedState`, `BotBuffState` | B1 | done | `b1_states.rs` (all) |
 | 3.4 | `BotTradingState` and its five children (180 s timeout, open with 3 tries + one more, identify, accept, invalid item restart, partner vs own reset, give back, 90/120/20 s timeouts; a stopped child keeps listening as an orphan; the bot's own accept raised from the trade's own-accepted flag) | B3 | done | `b3_trading.rs` (all) |
 | 3.4 | Tinkering, crafting, infinites states | B2 | stub | — |
 | 3.4 | `BotSummonPortalState` | B3 | done (stamina/mana checks are B1's) | `b3_portals.rs` (all) |
@@ -43,7 +43,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 
 | § | Behaviour | Slice | Status | Test |
 |---|---|---|---|---|
-| 4.1 | Buffing: families, profiles, spell choice, recovery, TreeStats, customer buffs | B1 | stub | — |
+| 4.1 | Buffing: families, profiles (NTFS listing order, include reversal), spell choice, recovery, rare timer, TreeStats (5 s timeout on the bot tick), customer buffs | B1 | done | `b1_buffing.rs` (all); `b1_states.rs` (all) |
 | 4.2 | Tinkering: item validation (in `bundle.rs`, A), salvage tables, states | A/B2 | validation done, tables stub | — |
 | 4.3 | Crafting: data files, ingredient algebra, validation, state, pause | B2 (validation flow A) | stub | — |
 | 4.4 | Portals: spells 157/2648, headings (compass degrees, unchanged for `face_heading`), gems, low-gem warning, `whereto` (A) | B3 | done | `b3_portals.rs` (all); `commands.rs` :: `whereto_names…` |
@@ -67,7 +67,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 6.3 | Every setting: path, description, default, validators | A | done | `files.rs` :: `a_fresh_config…` (golden) |
 | 6.4 | Folders at login | A | done | — |
 | 6.5 | `queue.xml` | A | done | `files.rs` :: `queue_xml…` |
-| 6.6 | Resource files shipped byte-exact (profiles written by B4's editor) | A/B4 | shipped; editor stub | — |
+| 6.6 | Resource files shipped byte-exact; profiles read layered, the editor's file written byte-exact (B1 model, B4 window) | A/B1/B4 | done (window B4) | `b1_buffing.rs` :: `the_editor_writes_the_shipped…`, `a_profile_file_parses…`, `the_data_root_overrides…` |
 | 6.7 | `stats.json` | A | done | `files.rs` :: `stats_json…` |
 | 6.8 | Player files | A | done | `files.rs` :: `player_files…` |
 | 6.9 | Text logs: debug, gifts, messages, exceptions | A | done | `fsm.rs` :: `change_state_is_logged…`; `commands.rs` :: `messages_and_gifts…` |
