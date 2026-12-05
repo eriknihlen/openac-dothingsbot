@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slice B4: DoThingsBot's main window (§7). Placeholder until B4 lays it out. -->
+<panel title="DoThingsBot" theme="plugin" layout="column" padding="8" gap="8" w="350" h="250">
+  <label text="DoThingsBot" />
+</panel>

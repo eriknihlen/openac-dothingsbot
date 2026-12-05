@@ -1,0 +1,22 @@
+[package]
+name = "dothingsbot"
+description = "DoThingsBot as an OpenAC WebAssembly plugin: a tinker, buff, craft and portal bot that strangers operate by /tell."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: the plugin's .wasm; rlib: the native tests link it.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+openac-plugin.workspace = true
+openac-plugin-compat.workspace = true
+
+[dev-dependencies]
+ac-plugin-abi.workspace = true
+
+[lints]
+workspace = true
