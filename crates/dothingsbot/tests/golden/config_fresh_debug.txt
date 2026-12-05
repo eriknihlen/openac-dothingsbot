@@ -1,0 +1,67 @@
+Creating Config/Bot/Enabled because it doesn't exist
+Creating Config/Bot/DefaultHeading because it doesn't exist
+Creating Config/Bot/Location because it doesn't exist
+Creating Config/Bot/RespondToUnknownCommands because it doesn't exist
+Creating Config/Bot/DontResendDuplicateMessagesWindow because it doesn't exist
+Creating Config/Bot/BuffRefreshTime because it doesn't exist
+Creating Config/Bot/RecompVendorSellRate because it doesn't exist
+Creating Config/Bot/FastCastSelfBuffs because it doesn't exist
+Creating Config/Bot/AnnounceLowComponents because it doesn't exist
+Creating Config/Bot/AnnounceLowComponentsAfterJob because it doesn't exist
+Creating Config/Bot/EnableResetCommand because it doesn't exist
+Creating Config/Bot/EnableStickySpot because it doesn't exist
+Creating Config/Bot/StickySpotMaxDistance because it doesn't exist
+Creating Config/Bot/StickySpotNS because it doesn't exist
+Creating Config/Bot/StickySpotEW because it doesn't exist
+Creating Config/Bot/PrismaticTaperLowCount because it doesn't exist
+Creating Config/Bot/LeadScarabLowCount because it doesn't exist
+Creating Config/Bot/IronScarabLowCount because it doesn't exist
+Creating Config/Bot/CopperScarabLowCount because it doesn't exist
+Creating Config/Bot/SilverScarabLowCount because it doesn't exist
+Creating Config/Bot/GoldScarabLowCount because it doesn't exist
+Creating Config/Bot/PyrealScarabLowCount because it doesn't exist
+Creating Config/Bot/PlatinumScarabLowCount because it doesn't exist
+Creating Config/Bot/ManaScarabLowCount because it doesn't exist
+Creating Config/Bot/DangerousMonsterLogoffDistance because it doesn't exist
+DoThingsBot/Config/Bot/HarmlessMonsterWeenies
+Creating Config/Bot/HarmlessMonsterWeenies/wcid because it doesn't exist
+DoThingsBot/Config/Bot/Infinites
+Creating Config/Bot/Infinites/Item because it doesn't exist
+Creating Config/Announcements/Enabled because it doesn't exist
+Creating Config/Announcements/EnableStatSpam because it doesn't exist
+Creating Config/Announcements/StartupMessage because it doesn't exist
+Creating Config/Announcements/SpamInterval because it doesn't exist
+Creating Config/Announcements/Spam/Message because it doesn't exist
+Creating Config/Portals/Enabled because it doesn't exist
+Creating Config/Portals/PrimaryPortalTieLocation because it doesn't exist
+Creating Config/Portals/PrimaryPortalHeading because it doesn't exist
+Creating Config/Portals/PrimaryPortalExtraCommand because it doesn't exist
+Creating Config/Portals/SecondaryPortalTieLocation because it doesn't exist
+Creating Config/Portals/SecondaryPortalHeading because it doesn't exist
+Creating Config/Portals/SecondaryPortalExtraCommand because it doesn't exist
+Creating Config/Portals/PortalGems/Gem because it doesn't exist
+Creating Config/Portals/PortalGemLowCount because it doesn't exist
+Creating Config/Tinkering/Enabled because it doesn't exist
+Creating Config/Tinkering/KeepEquipmentOnDelay because it doesn't exist
+Creating Config/Tinkering/SkipMaxSuccessConfirmation because it doesn't exist
+DoThingsBot/Config/Equipment/Idle
+Creating Config/Equipment/Idle/Item because it doesn't exist
+DoThingsBot/Config/Equipment/Buffing
+Creating Config/Equipment/Buffing/Item because it doesn't exist
+DoThingsBot/Config/Equipment/Tinkering
+Creating Config/Equipment/Tinkering/Item because it doesn't exist
+DoThingsBot/Config/Equipment/Crafting
+Creating Config/Equipment/Crafting/Item because it doesn't exist
+Creating Config/BuffBot/Enabled because it doesn't exist
+Creating Config/BuffBot/EnableTreeStatsBuffs because it doesn't exist
+Creating Config/BuffBot/EnableSingleBuffs because it doesn't exist
+Creating Config/BuffBot/AlwaysEnableBanes because it doesn't exist
+Creating Config/BuffBot/LimitBuffLevel because it doesn't exist
+Creating Config/BuffBot/GetManaAt because it doesn't exist
+Creating Config/BuffBot/GetStaminaAt because it doesn't exist
+Creating Config/CraftBot/Enabled because it doesn't exist
+Creating Config/CraftBot/PauseSessionForOtherJobs because it doesn't exist
+Creating Config/CraftBot/LimitCraftingSessionsToSeconds because it doesn't exist
+Creating Config/CraftBot/SkipMaxSuccessConfirmation because it doesn't exist
+Creating Config/CraftBot/KeepEquipmentOnDelay because it doesn't exist
+Saved config.xml

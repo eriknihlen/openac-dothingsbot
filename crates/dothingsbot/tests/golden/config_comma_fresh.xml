@@ -1,0 +1,219 @@
+<DoThingsBot>
+  <Config>
+    <Bot>
+      <!-- Enable the bot -->
+      <Enabled>False</Enabled>
+      <!-- Default heading while the bot is idle. 0-359. (0=North, 90=East, 180=South, 270=West) -->
+      <DefaultHeading>0</DefaultHeading>
+      <!-- Where in Auberean is your bot? (eg: Holtburg, just east of the lifestone) -->
+      <Location>Somewhere in Auberean</Location>
+      <!-- Respond to unknown commands -->
+      <RespondToUnknownCommands>True</RespondToUnknownCommands>
+      <!-- Don't send repeat messages if they fall within this time window (in seconds) -->
+      <DontResendDuplicateMessagesWindow>2</DontResendDuplicateMessagesWindow>
+      <!-- Refresh buffs if time left falls below this amount before a job request. (in minutes) -->
+      <BuffRefreshTime>5</BuffRefreshTime>
+      <!-- The sell rate of the vendor you buy components from (eg treetop is 140% so this should be set to '1.4') -->
+      <RecompVendorSellRate>1,4</RecompVendorSellRate>
+      <!-- Enable fast casting of self buffs -->
+      <FastCastSelfBuffs>False</FastCastSelfBuffs>
+      <!-- Replace announcements with low component warnings when you are low -->
+      <AnnounceLowComponents>True</AnnounceLowComponents>
+      <!-- Announce low components after a job is finished and you are low -->
+      <AnnounceLowComponentsAfterJob>True</AnnounceLowComponentsAfterJob>
+      <!-- Allow users to tell the bot 'reset' to force close the client (in case of being stuck) -->
+      <EnableResetCommand>False</EnableResetCommand>
+      <!-- When enabled, the bot will attempt to stay within StickySpotMaxDistance of the bot starting position -->
+      <EnableStickySpot>True</EnableStickySpot>
+      <!-- Max distance in meters away from the bot starting position until it will attempt to navigate back to its starting position. -->
+      <StickySpotMaxDistance>1</StickySpotMaxDistance>
+      <!-- NorthSouth coordinates for sticky spot. -->
+      <StickySpotNS>0</StickySpotNS>
+      <!-- EastWest coordinates for sticky spot. -->
+      <StickySpotEW>0</StickySpotEW>
+      <!-- Warn when Pristmatic Tapers fall below this amount (0 disables) -->
+      <PrismaticTaperLowCount>100</PrismaticTaperLowCount>
+      <!-- Warn when Lead Scarabs fall below this amount (0 disables) -->
+      <LeadScarabLowCount>0</LeadScarabLowCount>
+      <!-- Warn when Iron Scarabs fall below this amount (0 disables) -->
+      <IronScarabLowCount>0</IronScarabLowCount>
+      <!-- Warn when Copper Scarabs fall below this amount (0 disables) -->
+      <CopperScarabLowCount>10</CopperScarabLowCount>
+      <!-- Warn when Silver Scarabs fall below this amount (0 disables) -->
+      <SilverScarabLowCount>10</SilverScarabLowCount>
+      <!-- Warn when Gold Scarabs fall below this amount (0 disables) -->
+      <GoldScarabLowCount>10</GoldScarabLowCount>
+      <!-- Warn when Pyreal Scarabs fall below this amount (0 disables) -->
+      <PyrealScarabLowCount>10</PyrealScarabLowCount>
+      <!-- Warn when Platinum Scarabs fall below this amount (0 disables) -->
+      <PlatinumScarabLowCount>10</PlatinumScarabLowCount>
+      <!-- Warn when Mana Scarabs fall below this amount (0 disables) -->
+      <ManaScarabLowCount>10</ManaScarabLowCount>
+      <!-- Log off when dangerous monsters are within this distance in meters (0 disables) -->
+      <DangerousMonsterLogoffDistance>20</DangerousMonsterLogoffDistance>
+      <!-- These monster wcids will be ignored by the dangerous monster logoff functionality -->
+      <HarmlessMonsterWeenies>
+        <wcid>10950</wcid>
+        <wcid>11508</wcid>
+        <wcid>11509</wcid>
+        <wcid>11510</wcid>
+        <wcid>11511</wcid>
+        <wcid>12698</wcid>
+        <wcid>12704</wcid>
+        <wcid>14</wcid>
+        <wcid>1617</wcid>
+        <wcid>1618</wcid>
+        <wcid>19256</wcid>
+        <wcid>19257</wcid>
+        <wcid>19258</wcid>
+        <wcid>19259</wcid>
+        <wcid>19260</wcid>
+        <wcid>19261</wcid>
+        <wcid>19262</wcid>
+        <wcid>19263</wcid>
+        <wcid>19288</wcid>
+        <wcid>19291</wcid>
+        <wcid>19294</wcid>
+        <wcid>19297</wcid>
+        <wcid>19436</wcid>
+        <wcid>205</wcid>
+        <wcid>206</wcid>
+        <wcid>21162</wcid>
+        <wcid>21166</wcid>
+        <wcid>220</wcid>
+        <wcid>24284</wcid>
+        <wcid>24286</wcid>
+        <wcid>24937</wcid>
+        <wcid>25283</wcid>
+        <wcid>2566</wcid>
+        <wcid>2567</wcid>
+        <wcid>25709</wcid>
+        <wcid>25756</wcid>
+        <wcid>26676</wcid>
+        <wcid>26677</wcid>
+        <wcid>28662</wcid>
+        <wcid>29332</wcid>
+        <wcid>29333</wcid>
+        <wcid>29489</wcid>
+        <wcid>29490</wcid>
+        <wcid>29491</wcid>
+        <wcid>29504</wcid>
+        <wcid>35273</wcid>
+        <wcid>4125</wcid>
+        <wcid>4126</wcid>
+        <wcid>4131</wcid>
+        <wcid>4132</wcid>
+        <wcid>5</wcid>
+        <wcid>5429</wcid>
+        <wcid>5687</wcid>
+        <wcid>5705</wcid>
+        <wcid>5760</wcid>
+        <wcid>5761</wcid>
+        <wcid>618</wcid>
+        <wcid>6382</wcid>
+        <wcid>70056</wcid>
+        <wcid>7100</wcid>
+        <wcid>7101</wcid>
+        <wcid>7401</wcid>
+        <wcid>8591</wcid>
+        <wcid>8595</wcid>
+        <wcid>949</wcid>
+      </HarmlessMonsterWeenies>
+      <!-- These item ids (of infinite rares) will be available for use to players -->
+      <Infinites>
+      </Infinites>
+    </Bot>
+    <Announcements>
+      <!-- Enable startup / periodic announcements -->
+      <Enabled>True</Enabled>
+      <!-- Enable stat spam in local chat -->
+      <EnableStatSpam>True</EnableStatSpam>
+      <!-- Puts a message/command into the chatbox when the bot starts (leave blank for none) -->
+      <StartupMessage>DoThingsBot Online. I can tinker/buff/summon portals. Tell me 'help' to get started.</StartupMessage>
+      <!-- The interval in minutes that announcements are sent out. -->
+      <SpamInterval>15</SpamInterval>
+      <!-- Announcements go here. It will spam every `Config/Announcements/SpamInterval` seconds. -->
+      <Spam>
+        <Message>I'm a DoThingsBot. I can tinker/buff/summon portals. Tell me 'help' to get started.</Message>
+        <Message>I can buff you! Tell me 'profiles' to see what I can do.</Message>
+        <Message>I can tinker your items, just stand nearby and tell me 'tinker'.</Message>
+        <Message>I can summon portals! Tell me 'whereto' to see the details.</Message>
+        <Message>Is your character on treestats? Just tell me 'buff' and I'll know what to buff you with.</Message>
+        <Message>Tell me 'stats' to see bot stats about your character.</Message>
+      </Spam>
+    </Announcements>
+    <Portals>
+      <!-- Enable portal bot functionality -->
+      <Enabled>False</Enabled>
+      <!-- Your primary portal tie location (eg: Temple of Enlightenment) -->
+      <PrimaryPortalTieLocation>Somewhere</PrimaryPortalTieLocation>
+      <!-- Heading while summoning your primary portal tie. 0-359. (0=North, 90=East, 180=South, 270=West) -->
+      <PrimaryPortalHeading>315</PrimaryPortalHeading>
+      <!-- Bot will also respond to this command to summon primary portal (eg: tn) -->
+      <PrimaryPortalExtraCommand>
+      </PrimaryPortalExtraCommand>
+      <!-- Your secondary portal tie location (eg: Temple of Forgetfulness) -->
+      <SecondaryPortalTieLocation>Somewhere else</SecondaryPortalTieLocation>
+      <!-- Heading while summoning your secondary portal tie. 0-359. (0=North, 90=East, 180=South, 270=West) -->
+      <SecondaryPortalHeading>45</SecondaryPortalHeading>
+      <!-- Bot will also respond to this command to summon primary portal (eg: tn) -->
+      <SecondaryPortalExtraCommand>
+      </SecondaryPortalExtraCommand>
+      <!-- Portal Gem summoning commands -->
+      <PortalGems>
+      </PortalGems>
+      <!-- Portal Gem low count, 0 disables. Will spam when low. -->
+      <PortalGemLowCount>5</PortalGemLowCount>
+    </Portals>
+    <Tinkering>
+      <!-- Enable tinker bot functionality -->
+      <Enabled>True</Enabled>
+      <!-- How long to keep tinkering equipment equipped after a job is finished (in seconds) -->
+      <KeepEquipmentOnDelay>30</KeepEquipmentOnDelay>
+      <!-- Skip user confirmation prompt if success chance is max. -->
+      <SkipMaxSuccessConfirmation>True</SkipMaxSuccessConfirmation>
+    </Tinkering>
+    <Equipment>
+      <!-- These item ids will be equipped when you are idle. (everything else will be unequipped) -->
+      <Idle>
+      </Idle>
+      <!-- These item ids will be equipped when you are buffing. (everything else will be unequipped) -->
+      <Buffing>
+      </Buffing>
+      <!-- These item ids will be equipped when you are tinkering. (everything else will be unequipped) -->
+      <Tinkering>
+      </Tinkering>
+      <!-- These item ids will be equipped when you are crafting. (everything else will be unequipped) -->
+      <Crafting>
+      </Crafting>
+    </Equipment>
+    <BuffBot>
+      <!-- Enable buff bot functionality -->
+      <Enabled>False</Enabled>
+      <!-- Enable treestats buffs when someone tells you 'buffs' -->
+      <EnableTreeStatsBuffs>True</EnableTreeStatsBuffs>
+      <!-- Enable single buffs (strength, focus, war magic, etc) -->
+      <EnableSingleBuffs>True</EnableSingleBuffs>
+      <!-- Enable banes even when target doesn't have a shield equipped. (keep off on GDLE) -->
+      <AlwaysEnableBanes>False</AlwaysEnableBanes>
+      <!-- Limit buff spell levels to this value -->
+      <LimitBuffLevel>7</LimitBuffLevel>
+      <!-- Restore mana when it reaches this percentage -->
+      <GetManaAt>50</GetManaAt>
+      <!-- Restore stamina when it reaches this percentage -->
+      <GetStaminaAt>50</GetStaminaAt>
+    </BuffBot>
+    <CraftBot>
+      <!-- Enable craft bot functionality -->
+      <Enabled>False</Enabled>
+      <!-- If enabled, bot will pause crafting for tinkering/buffbot jobs and resume afterwards. -->
+      <PauseSessionForOtherJobs>False</PauseSessionForOtherJobs>
+      <!-- Limit each crafting session to this many seconds. -->
+      <LimitCraftingSessionsToSeconds>300</LimitCraftingSessionsToSeconds>
+      <!-- Skip user confirmation prompt if success chance is max. -->
+      <SkipMaxSuccessConfirmation>True</SkipMaxSuccessConfirmation>
+      <!-- How long to keep crafting equipment equipped after a job is finished (in seconds) -->
+      <KeepEquipmentOnDelay>0</KeepEquipmentOnDelay>
+    </CraftBot>
+  </Config>
+</DoThingsBot>

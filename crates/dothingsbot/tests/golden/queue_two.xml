@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Queue>
+  <Item
+    PlayerName="Bob O'Neil"
+    Command="heavy banes" />
+  <Item
+    PlayerName="Al"
+    Command="tinker &amp; &lt;x&gt; &quot;y&quot;&#x9;'z'" />
+</Queue>

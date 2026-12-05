@@ -1,0 +1,38 @@
+{
+  "salvageBagsUsed": {
+    "Iron": 3
+  },
+  "nonImbuesFailed": {},
+  "imbuesLandedBySalvageType": {},
+  "imbuesFailedBySalvageType": {},
+  "commandsIssued": {
+    "tinker": 4,
+    "heavy": 1
+  },
+  "donations": {},
+  "mostRecentDonation": "Bob gave me Prismatic Taper x50",
+  "lowestSuccessfulTinkerChance": 33.3,
+  "lowestSuccessfulTinkerChanceDescription": "Iron(wk7.50) on Steel Spear for Bob",
+  "highestFailedTinkerChance": 1E+21,
+  "highestFailedTinkerChanceDescription": "",
+  "highestPlayerImbueLandedStreak": 0,
+  "highestPlayerImbueLandedStreakName": "",
+  "highestPlayerImbueFailedStreak": 0,
+  "highestPlayerImbueFailedStreakName": "",
+  "currentImbueLandedStreak": 0,
+  "highestImbueLandedStreak": 0,
+  "currentImbueFailedStreak": 0,
+  "highestImbueFailedStreak": 0,
+  "portalsSummoned": {},
+  "selfBuffsCasted": 0,
+  "playerBuffsCasted": 0,
+  "buffProfilesCasted": 0,
+  "fizzles": 0,
+  "burnedComponents": {},
+  "operatingCost": 18446744073709551615,
+  "operatingRevenue": 0,
+  "timeSpentBuffing": 0,
+  "timeSpentSelfBuffing": 0,
+  "uptime": 86400,
+  "startingUptime": 80000
+}

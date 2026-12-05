@@ -1,0 +1,45 @@
+{
+  "PlayerName": "Bob",
+  "balance": -1260,
+  "lowestSuccessfulTinkerChance": 33.3,
+  "lowestSuccessfulTinkerChanceDescription": "Iron(wk7.5) on Steel \"Spear\" \\ x",
+  "highestFailedTinkerChance": 0.30000000000000004,
+  "highestFailedTinkerChanceDescription": "",
+  "currentImbueLandedStreak": 0,
+  "highestImbueLandedStreak": 0,
+  "currentImbueFailedStreak": 0,
+  "highestImbueFailedStreak": 0,
+  "salvageBagsUsed": {},
+  "itemsBlownUpBySalvageType": {},
+  "imbuesLandedBySalvageType": {},
+  "imbuesFailedBySalvageType": {},
+  "portalsSummoned": {},
+  "commandsIssued": {
+    "heavy": 2,
+    "tinker": 1
+  },
+  "totalBuffsCast": 41,
+  "totalBuffProfilesCast": 2,
+  "fizzles": 1,
+  "totalTimeSpentBuffing": 212,
+  "itemIds": [
+    -2147300001
+  ],
+  "buffIds": [],
+  "stolenItemIds": [
+    -2147300000
+  ],
+  "missingItemIds": [],
+  "itemDescriptions": {
+    "-2147300000": "Iron Steel Spear:4500"
+  },
+  "itemNames": {},
+  "burnedComponents": {
+    "Prismatic Taper": 41
+  },
+  "donations": {
+    "Pyreal": 1000
+  },
+  "recipe": "Wedding Cake",
+  "jobType": "buff"
+}

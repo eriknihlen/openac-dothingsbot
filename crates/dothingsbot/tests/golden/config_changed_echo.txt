@@ -1,0 +1,10 @@
+Config/Bot/Enabled = True
+Config/Bot/Location = Bob's "place" & <stuff>
+Config/Bot/StickySpotNS = 42.1234567
+Config/Bot/StickySpotEW = -33.5
+Config/Bot/StickySpotMaxDistance = 0.3
+Cannot set Config/Bot/RecompVendorSellRate to 0.5: Should not be less than 1
+Cannot set Config/Bot/DefaultHeading to -1: Should not be less than 0
+Cannot set Config/Bot/DefaultHeading to 400: Should not be greater than 360
+Config/Announcements/StartupMessage = 
+Config/BuffBot/LimitBuffLevel = 8
