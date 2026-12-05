@@ -82,6 +82,12 @@ server ids, valid on the same server.
   crashed the original; the port skips that include.
 - A `stats.json` that holds only `null` (or nothing) is logged and the
   stats start fresh; the original loaded no stats object at all.
+- An object named like a focus or tool the bot looks for, which the client
+  knows but whose container it does not (on the ground, in someone else's
+  pack), made the original's item check throw out of whatever asked: a
+  buff job's start then never listened to its casts, a `recipe` reply was
+  not sent, a self-buff check was cut short. The port counts such an
+  object as not carried and goes on.
 - A missing `tools.xml` is logged and the bot starts with no recipes; the
   original failed to start.
 - Windows: the stats window draws as soon as it is opened (the original
