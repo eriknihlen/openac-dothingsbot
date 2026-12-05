@@ -30,6 +30,7 @@ use openac_plugin::world::{ObjectChangeKind, ObjectClass as SdkClass, WorldObjec
 use openac_plugin::{Event, Host};
 
 pub use openac_plugin::combat::CombatMode;
+pub use openac_plugin::navigation::GoToState;
 pub use openac_plugin::world::ObjectClass;
 
 /// An object id as Decal had it (signed).
@@ -333,6 +334,37 @@ pub struct Position {
     pub local: (f32, f32),
 }
 
+/// The latest walk the client planned (the SDK's go-to report, the parts
+/// the bot reads).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WalkReport {
+    /// Grows by one for every walk asked for.
+    pub sequence: i64,
+    /// Where it stands.
+    pub state: GoToState,
+}
+
+impl Default for WalkReport {
+    fn default() -> Self {
+        Self {
+            sequence: 0,
+            state: GoToState::None,
+        }
+    }
+}
+
+impl WalkReport {
+    /// The walk is still under way (planning, walking, or waiting to go
+    /// on).
+    #[must_use]
+    pub fn under_way(&self) -> bool {
+        matches!(
+            self.state,
+            GoToState::Planning | GoToState::Walking | GoToState::Waiting
+        )
+    }
+}
+
 /// A yes/no question the server asked (game event `0x0274`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Confirmation {
@@ -585,6 +617,8 @@ pub trait Game {
     fn go_to_place(&mut self, place: Position, arrival_m: f32) -> bool;
     /// Stop a walk started with [`Game::go_to_place`].
     fn stop_go_to(&mut self);
+    /// The latest walk and where it stands.
+    fn go_to_report(&mut self) -> WalkReport;
     /// Open a secure trade with a player.
     fn trade_open(&mut self, partner: ObjectId) -> bool;
     /// `TradeAdd(id)`.
@@ -1300,6 +1334,14 @@ impl Game for HostGame<'_, '_> {
 
     fn stop_go_to(&mut self) {
         let _ = self.host.stop_go_to();
+    }
+
+    fn go_to_report(&mut self) -> WalkReport {
+        let r = self.host.go_to_report();
+        WalkReport {
+            sequence: r.sequence,
+            state: r.state,
+        }
     }
 
     fn trade_open(&mut self, partner: ObjectId) -> bool {

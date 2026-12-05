@@ -25,7 +25,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 3.1 | Two-tick switches, pending replaced, `IsOrWillBeInState`, timers on the tick | A | done | `fsm.rs` (all) |
 | 3.2 | `ItemBundle` | A | done | `states.rs`, `commands.rs` (through jobs) |
 | 3.3 | Queue, dispatch on idle, `queue.xml`, job resume | A | done (resume order: listing) | `commands.rs` :: `the_skills_job_runs…`, `the_queue_file_comes_back…` |
-| 3.4 | `BotIdleState` | A | done | `states.rs` :: `idle_re_equips…`, `idle_walks_back…` |
+| 3.4 | `BotIdleState` | A | done | `states.rs` :: `idle_re_equips…`, `idle_turns_to_the_sticky_spot…`, `a_blocked_walk…` |
 | 3.4 | `BotStartState` | A | done | `states.rs` :: `start_routes_each_job_kind`, `an_ownerless_job_buffs_first` |
 | 3.4 | `EquipItemsState` | A | done | `states.rs` :: `equip_unwields…`, `an_empty_set…` |
 | 3.4 | `BotCheckSkillsState` | A | done | `commands.rs` :: `the_skills_job_runs…` |
@@ -35,7 +35,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 3.4 | `BotTradingState` and its five children (180 s timeout, open with 3 tries + one more, identify, accept, invalid item restart, partner vs own reset, give back, 90/120/20 s timeouts; a stopped child keeps listening as an orphan; the bot's own accept raised from the trade's own-accepted flag) | B3 | done | `b3_trading.rs` (all) |
 | 3.4 | Tinkering (wrapper and six children; a stopped child stays subscribed, as the original), crafting, infinites states | B2 | done | `b2_tinkering.rs`, `b2_crafting.rs`, `b2_infinites.rs` (all) |
 | 3.4 | `BotSummonPortalState` | B3 | done (stamina/mana checks are B1's) | `b3_portals.rs` (all) |
-| 3.4 | `BotStickyState` | A | done (client walk) | `states.rs` :: `idle_walks_back…` |
+| 3.4 | `BotStickyState` | A | done (client walk) | `states.rs` :: `idle_turns_to_the_sticky_spot…`, `a_blocked_walk…` |
 | 3.5 | Transition graph | A (wiring) | done for A states; B targets wired | `states.rs` |
 | 3.6 | End-to-end flows | all | skills, lost items, portal spell, portal gem, rations/leather trade legs: done | `commands.rs`, `states.rs` |
 
@@ -50,7 +50,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 4.5 | Infinites: rations, leather, dye (choose and apply) | B2 | done | `b2_infinites.rs` (all) |
 | 4.6 | Lost items (`GetStolenItems` A; scan B3: first tick after login, button, 10 per 100 ms, rows for B4) | A/B3 | done | `states.rs` :: `lost_items_with_nothing…`; `b3_background.rs` :: `the_first_tick_scans…`, `the_scan_estimate…`, `the_scan_waits…`; `b3_trading.rs` :: `lostitems_trades_back…` |
 | 4.7 | Small helpers: combat mode, face heading, stop moving, distances | A | done | `states.rs` |
-| 4.8 | Sticky spot (distance formula kept, walk by navigation) | A | done | `states.rs` :: `the_sticky_distance…`, `idle_walks_back…` |
+| 4.8 | Sticky spot (distance formula kept, walk by navigation) | A | done | `states.rs` :: `the_sticky_distance…`, `idle_turns_to_the_sticky_spot…`, `a_blocked_walk…` |
 | 4.9 | Components | A (for B1) | done | `states.rs` :: `finish_saves…` |
 | 4.10 | Skills report | A | done | `commands.rs` :: `the_skills_job_runs…` |
 | 4.11 | Stats (session, global, player), `stats` replies, announcements, durations | A | done | `files.rs` :: `stats_json…`; `commands.rs` :: `messages_and_gifts…` |

@@ -328,30 +328,166 @@ fn the_sticky_distance_is_metres_inside_a_landblock() {
     assert!((d - 6.0).abs() < 0.01, "{d}");
 }
 
-#[test]
-fn idle_walks_back_to_the_sticky_spot_and_stops_there() {
-    let mut game = game();
-    let mut bot = running(&mut game);
-    bot.with(&mut game, |_, cx| {
+/// The client as the sticky walk sees it, moved on before every tick: a
+/// face-heading turns the character on the spot over 600 ms; a walk plans
+/// for 180 ms, then walks 0.25 m a tick straight at its place, facing it,
+/// and arrives once within the distance it was asked for; a stop ends it
+/// where it stands. `block` makes every walk end blocked where it starts.
+#[derive(Default)]
+struct Client {
+    seen: usize,
+    turn: Option<(f64, i64)>,
+    walk: Option<(Position, f32, i64)>,
+    block: bool,
+}
+
+/// Metres per map unit.
+const METRES_PER_UNIT: f64 = 240.0;
+
+impl Client {
+    fn step(&mut self, game: &mut FakeGame) {
+        use dothingsbot::game::GoToState;
+        if self.seen > game.actions.len() {
+            self.seen = 0;
+        }
+        for action in &game.actions[self.seen..] {
+            match action {
+                Action::FaceHeading(d) => self.turn = Some((*d, game.now_ms + 600)),
+                Action::GoToPlace(place, arrival) => {
+                    self.walk = Some((*place, *arrival, game.now_ms));
+                }
+                Action::StopGoTo | Action::StopMoving => self.walk = None,
+                _ => {}
+            }
+        }
+        self.seen = game.actions.len();
+        let mut here = game.position.expect("placed");
+        if let Some((d, at)) = self.turn
+            && game.now_ms >= at
+        {
+            here.heading = d;
+            self.turn = None;
+        }
+        if let Some((place, arrival, started)) = self.walk {
+            match game.walk.state {
+                GoToState::Planning if self.block => {
+                    game.walk.state = GoToState::Blocked;
+                    self.walk = None;
+                }
+                GoToState::Planning if game.now_ms - started >= 180 => {
+                    game.walk.state = GoToState::Walking;
+                }
+                GoToState::Walking => {
+                    let d_ew = place.east_west - here.east_west;
+                    let d_ns = place.north_south - here.north_south;
+                    let left = d_ew.hypot(d_ns) * METRES_PER_UNIT;
+                    if left <= f64::from(arrival) {
+                        game.walk.state = GoToState::Arrived;
+                        self.walk = None;
+                    } else {
+                        let step = (0.25 / left).min(1.0);
+                        here = position_at(
+                            here.east_west + d_ew * step,
+                            here.north_south + d_ns * step,
+                        );
+                        here.heading = d_ew.atan2(d_ns).to_degrees().rem_euclid(360.0);
+                    }
+                }
+                _ => {}
+            }
+        }
+        game.position = Some(here);
+    }
+}
+
+fn run_with_client(
+    bot: &mut dothingsbot::bot::DoThingsBot,
+    game: &mut FakeGame,
+    client: &mut Client,
+    ticks: usize,
+) -> Vec<&'static str> {
+    let mut seen = Vec::new();
+    for _ in 0..ticks {
+        client.step(game);
+        tick(bot, game, 1);
+        if let Some(name) = bot.machine.current_name()
+            && seen.last() != Some(&name)
+        {
+            seen.push(name);
+        }
+    }
+    seen
+}
+
+fn sticky_spot_at_10e_20n(bot: &mut dothingsbot::bot::DoThingsBot, game: &mut FakeGame) {
+    bot.with(game, |_, cx| {
         let dothingsbot::bot::Shared { config, log, .. } = &mut *cx.bot;
         config.set(cx.game, log, |v| &mut v.bot.sticky_spot_ew, 10.0);
         config.set(cx.game, log, |v| &mut v.bot.sticky_spot_ns, 20.0);
     });
+}
+
+fn count(game: &FakeGame, f: impl Fn(&Action) -> bool) -> usize {
+    game.actions.iter().filter(|a| f(a)).count()
+}
+
+#[test]
+fn idle_turns_to_the_sticky_spot_walks_back_once_and_stops_there() {
+    let mut game = game();
+    let mut bot = running(&mut game);
+    sticky_spot_at_10e_20n(&mut bot, &mut game);
+    // 6 m east of the spot, facing north.
     game.position = Some(position_at(10.025, 20.0));
-    let seen = states_seen(&mut bot, &mut game, 6);
-    assert_eq!(seen, vec!["BotIdleState", "BotStickyState"]);
-    assert!(
-        game.actions
-            .iter()
-            .any(|a| matches!(a, Action::GoToPlace(..)))
-    );
+    let mut client = Client::default();
+    let seen = run_with_client(&mut bot, &mut game, &mut client, 100);
+    assert_eq!(seen, vec!["BotIdleState", "BotStickyState", "BotIdleState"]);
     assert!(
         common::echoes(&game)
             .iter()
             .any(|e| e.starts_with("Bot has wandered 6"))
     );
-    game.position = Some(position_at(10.0, 20.0));
-    let seen = states_seen(&mut bot, &mut game, 4);
-    assert_eq!(seen.last(), Some(&"BotIdleState"));
-    assert!(game.actions.contains(&Action::StopGoTo));
+    // First the turn toward the spot (due west), then one walk.
+    let turn = game
+        .actions
+        .iter()
+        .position(|a| matches!(a, Action::FaceHeading(d) if (d - 270.0).abs() < 0.01))
+        .expect("turned west");
+    let walk = game
+        .actions
+        .iter()
+        .position(|a| matches!(a, Action::GoToPlace(..)))
+        .expect("walked");
+    assert!(turn < walk);
+    assert_eq!(count(&game, |a| matches!(a, Action::GoToPlace(..))), 1);
+    // The client arrives inside the bot's own distance check.
+    let Action::GoToPlace(_, arrival) = game.actions[walk] else {
+        unreachable!()
+    };
+    assert!(arrival > 0.0 && f64::from(arrival) < 1.0, "{arrival}");
+    // One stop, when the bot is back within its distance.
+    assert_eq!(count(&game, |a| *a == Action::StopMoving), 1);
+    let d = bot.with(&mut game, |_, cx| sticky::distance_to_sticky_spot(cx));
+    assert!(d <= 1.0, "{d}");
+}
+
+#[test]
+fn a_blocked_walk_is_tried_again_after_a_second_not_every_tick() {
+    let mut game = game();
+    let mut bot = running(&mut game);
+    sticky_spot_at_10e_20n(&mut bot, &mut game);
+    game.position = Some(position_at(10.025, 20.0));
+    let mut client = Client {
+        block: true,
+        ..Client::default()
+    };
+    // Into the sticky state and through the turn.
+    let seen = run_with_client(&mut bot, &mut game, &mut client, 20);
+    assert_eq!(seen.last(), Some(&"BotStickyState"));
+    game.clear_actions();
+    // Three seconds stuck in place.
+    let seen = run_with_client(&mut bot, &mut game, &mut client, 50);
+    assert_eq!(seen, vec!["BotStickyState"]);
+    let walks = count(&game, |a| matches!(a, Action::GoToPlace(..)));
+    assert!((2..=4).contains(&walks), "{walks}");
+    assert_eq!(count(&game, |a| *a == Action::StopMoving), 0);
 }

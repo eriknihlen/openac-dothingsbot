@@ -49,7 +49,10 @@ server ids, valid on the same server.
   popup) are answered directly, not by mouse clicks.
 - `reset` closes the session gracefully instead of killing the client.
 - The sticky spot is walked back to with the client's navigation instead of
-  held movement keys; fast-cast and "stop" use the client's stop.
+  held movement keys (after the same turn toward the spot); the walk ends
+  within half the maximum distance, and one that ends short of the spot
+  (blocked, no route) is started again a second later where the original
+  kept pressing forward. Fast-cast and "stop" use the client's stop.
 - No update checker: the launcher updates plugins.
 - The buttons that opened the issues page or a log file copy the address or
   path to the clipboard and say so.

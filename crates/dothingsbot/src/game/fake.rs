@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use super::{
     Attribute, CharacterIdentity, CombatMode, Confirmation, Enchantment, Game, GameObject,
-    ObjectId, Position, Root, Spell, TradeInfo, Vitals,
+    GoToState, ObjectId, Position, Root, Spell, TradeInfo, Vitals, WalkReport,
 };
 
 /// Something the bot did.
@@ -111,6 +111,10 @@ pub struct FakeGame {
     pub trade: TradeInfo,
     /// The open dialog.
     pub dialog: Option<Confirmation>,
+    /// The latest walk: [`Game::go_to_place`] starts one (planning, the
+    /// sequence one higher), [`Game::stop_go_to`] stops one under way; the
+    /// test moves it on.
+    pub walk: WalkReport,
     /// The data root's files.
     pub data: BTreeMap<String, Vec<u8>>,
     /// The shipped files.
@@ -378,11 +382,22 @@ impl Game for FakeGame {
 
     fn go_to_place(&mut self, place: Position, arrival_m: f32) -> bool {
         self.actions.push(Action::GoToPlace(place, arrival_m));
+        self.walk = WalkReport {
+            sequence: self.walk.sequence + 1,
+            state: GoToState::Planning,
+        };
         true
     }
 
     fn stop_go_to(&mut self) {
         self.actions.push(Action::StopGoTo);
+        if self.walk.under_way() {
+            self.walk.state = GoToState::Stopped;
+        }
+    }
+
+    fn go_to_report(&mut self) -> WalkReport {
+        self.walk
     }
 
     fn trade_open(&mut self, partner: ObjectId) -> bool {

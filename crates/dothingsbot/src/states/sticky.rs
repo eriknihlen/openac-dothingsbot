@@ -2,10 +2,10 @@
 //!
 //! The distance is the original's (kept with its defects: the landblock
 //! difference counts 192 twice and uses the X difference for Y, so it is
-//! right only inside one landblock). The walk is the client's navigation
-//! (`go_to_place`) where the original held movement keys; the client's
-//! walk turns toward the spot itself, so the original's turn-then-move
-//! step is the walk's.
+//! right only inside one landblock). The bot turns toward the spot first,
+//! as the original; the walk is then the client's navigation
+//! (`go_to_place`, watched through its report) where the original held the
+//! forward key.
 
 use crate::bot::Ctx;
 use crate::fsm::{Machine, State};
@@ -68,12 +68,49 @@ pub fn distance_to_sticky_spot(cx: &mut Ctx<'_>) -> f32 {
     (f64::from(x_diff).powi(2) + f64::from(y_diff).powi(2)).sqrt() as f32
 }
 
+/// How long a walk that ended without reaching the spot waits before the
+/// next one, ms (the client's walk ends where the original kept holding
+/// the forward key against whatever stopped it).
+const RETRY_MS: i64 = 1000;
+
+/// The bearing from the character to the spot, compass degrees clockwise
+/// from north (as `FaceHeading` takes them).
+fn bearing_to_spot(here: &Position, ew: f64, ns: f64) -> f64 {
+    (ew - here.east_west)
+        .atan2(ns - here.north_south)
+        .to_degrees()
+        .rem_euclid(360.0)
+}
+
+/// The distance the client's walk is asked to arrive within: half the
+/// bot's maximum, so the walk ends well inside the bot's own distance check
+/// (which ignores height and rounds through `f32`), between 0.1 and 50 m
+/// (the walk's limits).
+#[allow(clippy::cast_possible_truncation)]
+fn arrival_meters(max_distance: f64) -> f32 {
+    ((max_distance / 2.0) as f32).clamp(0.1, 50.0)
+}
+
 /// The sticky state.
+///
+/// The original turned toward the spot, then held the forward key until it
+/// was within the maximum distance, releasing and pressing it again when
+/// the distance did not change between ticks. The port turns toward the
+/// spot the same way (`FaceHeading`, waiting `|difference| × 15` ms, until
+/// within 1°), then starts one client walk to the spot and watches it:
+/// within the maximum distance it stops the walk and goes idle, as the
+/// original released the key; a walk that ends short of the spot is
+/// started again (after the turn) a second later.
 #[derive(Debug, Default)]
 pub struct BotStickyState {
-    walking: bool,
-    needs_key_reset: bool,
-    last_distance: f32,
+    /// `headingChangeFinishTime`.
+    heading_change_finish: i64,
+    /// The walk under way: its report sequence.
+    walk: Option<i64>,
+    /// No walk before this time (a walk ended short).
+    retry_at: i64,
+    /// A turn or walk was started since the last stop.
+    moving: bool,
 }
 
 impl BotStickyState {
@@ -84,57 +121,73 @@ impl BotStickyState {
         Self::default()
     }
 
-    /// `StopMovement`: the walk stopped (unless the chat input has focus).
+    /// `StopMovement`: the walk ended and the character stopped, once per
+    /// movement started (unless the chat input has focus).
     fn stop_movement(&mut self, cx: &mut Ctx<'_>) {
         if cx.game.chat_input_active() {
             return;
         }
-        if self.walking {
+        if self.walk.take().is_some() {
             cx.game.stop_go_to();
         }
-        cx.game.stop_moving();
-        self.needs_key_reset = false;
-        self.walking = false;
+        if self.moving {
+            cx.game.stop_moving();
+            self.moving = false;
+        }
     }
 
-    /// `ChangeMovement`: walk toward the spot, or stop.
-    fn change_movement(&mut self, cx: &mut Ctx<'_>, should_move: bool) {
+    /// `CheckHeading`: true when facing the spot within 1°; else starts a
+    /// turn (or waits for the one under way).
+    fn check_heading(&mut self, cx: &mut Ctx<'_>) -> bool {
+        let Some(here) = cx.game.position() else {
+            return false;
+        };
+        let ew = *cx.bot.config.v.bot.sticky_spot_ew.get();
+        let ns = *cx.bot.config.v.bot.sticky_spot_ns.get();
+        let wanted = bearing_to_spot(&here, ew, ns);
+        let diff = ((wanted + 1000.0) - (here.heading + 1000.0)).abs();
+        if diff < 1.0 {
+            return true;
+        }
+        if cx.now < self.heading_change_finish {
+            return false;
+        }
+        #[allow(clippy::cast_possible_truncation)]
+        let turn_ms = (diff * 15.0) as i64;
+        self.heading_change_finish = cx.now + turn_ms;
+        cx.game.face_heading(wanted);
+        self.moving = true;
+        false
+    }
+
+    /// Starts the client's walk to the spot.
+    fn start_walk(&mut self, cx: &mut Ctx<'_>) {
         if cx.game.chat_input_active() {
             return;
         }
-        if self.needs_key_reset {
-            self.stop_movement(cx);
-        }
-        if should_move {
-            if !self.walking {
-                let ew = *cx.bot.config.v.bot.sticky_spot_ew.get();
-                let ns = *cx.bot.config.v.bot.sticky_spot_ns.get();
-                let elevation = cx.game.position().map_or(0.0, |p| p.elevation);
-                let place = Position {
-                    cell_id: landblock_from_coordinates(ew, ns),
-                    north_south: ns,
-                    east_west: ew,
-                    elevation,
-                    heading: 0.0,
-                    local: (0.0, 0.0),
-                };
-                #[allow(clippy::cast_possible_truncation)]
-                let arrival = *cx.bot.config.v.bot.sticky_spot_max_distance.get() as f32;
-                self.walking = cx.game.go_to_place(place, arrival);
-            }
+        let ew = *cx.bot.config.v.bot.sticky_spot_ew.get();
+        let ns = *cx.bot.config.v.bot.sticky_spot_ns.get();
+        let elevation = cx.game.position().map_or(0.0, |p| p.elevation);
+        let place = Position {
+            cell_id: landblock_from_coordinates(ew, ns),
+            north_south: ns,
+            east_west: ew,
+            elevation,
+            heading: 0.0,
+            local: (0.0, 0.0),
+        };
+        let arrival = arrival_meters(*cx.bot.config.v.bot.sticky_spot_max_distance.get());
+        if cx.game.go_to_place(place, arrival) {
+            self.walk = Some(cx.game.go_to_report().sequence);
+            self.moving = true;
         } else {
-            self.stop_movement(cx);
+            self.retry_at = cx.now + RETRY_MS;
         }
     }
 
     /// `CheckDistance`: true when within the maximum distance.
     fn check_distance(&mut self, machine: &mut Machine, cx: &mut Ctx<'_>) -> bool {
         let distance = distance_to_sticky_spot(cx);
-        #[allow(clippy::float_cmp)]
-        if self.last_distance == distance {
-            self.needs_key_reset = true;
-        }
-        self.last_distance = distance;
         if f64::from(distance) > *cx.bot.config.v.bot.sticky_spot_max_distance.get() {
             if distance > 100.0 {
                 self.stop_movement(cx);
@@ -142,11 +195,27 @@ impl BotStickyState {
                 machine.change_state(cx, Box::new(next));
                 return false;
             }
-            self.change_movement(cx, true);
+            if self.walk.is_none() && cx.now >= self.retry_at {
+                self.start_walk(cx);
+            }
             return false;
         }
-        self.change_movement(cx, false);
+        self.stop_movement(cx);
         true
+    }
+
+    /// Forgets a walk that ended short of the spot, so the next one starts
+    /// (after the turn) a second later.
+    fn watch_walk(&mut self, cx: &mut Ctx<'_>) {
+        let Some(sequence) = self.walk else {
+            return;
+        };
+        let report = cx.game.go_to_report();
+        if report.sequence == sequence && report.under_way() {
+            return;
+        }
+        self.walk = None;
+        self.retry_at = cx.now + RETRY_MS;
     }
 }
 
@@ -169,6 +238,11 @@ impl State for BotStickyState {
         if !*cx.bot.config.v.bot.enable_sticky_spot.get() {
             let next = BotIdleState::new(cx);
             machine.change_state(cx, Box::new(next));
+            return;
+        }
+        self.watch_walk(cx);
+        // The client's walk steers itself; the turn comes before each walk.
+        if self.walk.is_none() && !self.check_heading(cx) {
             return;
         }
         if !self.check_distance(machine, cx) {
