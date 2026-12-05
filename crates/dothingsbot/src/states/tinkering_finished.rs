@@ -1,7 +1,5 @@
-//! Slice B2: `BotTinkering_FinishedState` (§4.2.4).
-//!
-//! Stub: its name, its constructor and an empty body, already wired into
-//! the transitions; slice B2 fills the body.
+//! `BotTinkering_FinishedState` (§4.2.4): the child machine's end marker;
+//! its constructor declines any open question.
 
 use crate::bot::Ctx;
 use crate::bundle::BundleRef;
@@ -14,10 +12,11 @@ pub struct BotTinkeringFinishedState {
 }
 
 impl BotTinkeringFinishedState {
-    /// `new BotTinkering_FinishedState(itemBundle)`.
+    /// `new BotTinkering_FinishedState(itemBundle)`: declines the open
+    /// question.
     #[must_use]
     pub fn new(cx: &mut Ctx<'_>, bundle: BundleRef) -> Self {
-        let _ = cx;
+        cx.click_no();
         Self { bundle }
     }
 }

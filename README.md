@@ -65,6 +65,10 @@ server ids, valid on the same server.
 - After logging out to character selection and back in, the original
   handled every tell twice (it subscribed to chat again on each login);
   the port handles each tell once.
+- A buff profile that includes itself, directly or through other profiles,
+  crashed the original; the port skips that include.
+- A missing `tools.xml` is logged and the bot starts with no recipes; the
+  original failed to start.
 
 ## Known issues inherited from DoThingsBot
 
@@ -131,6 +135,11 @@ Kept on purpose (a fix would be a separate change):
 37. Removing a portal gem from the list can remove the wrong entry when the
     list has invalid or duplicate entries.
 38. Without a stamina or mana recovery spell, buffing stalls.
+39. When a job is cancelled or times out during a trade, the stopped trade
+    step keeps listening: the next trade's close can still tell the old
+    customer that their trade was cancelled.
+40. After 180 seconds the tinkering step stops being run, so the bot stays
+    in it until someone says `cancel`.
 
 ## Building
 
