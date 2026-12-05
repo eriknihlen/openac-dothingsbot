@@ -91,6 +91,32 @@ fn the_first_tick_scans_every_player_file_for_lost_items() {
     assert!(bot.shared.lost_items.rows.is_empty());
 }
 
+/// The original keeps the scan's state in static fields: logging out to
+/// character selection and in again does not scan by itself again.
+#[test]
+fn a_second_login_in_the_same_session_does_not_scan_again() {
+    let mut game = game();
+    user_file(&mut game, "Ann", "{\"PlayerName\": \"Ann\"}");
+    let mut bot = running(&mut game);
+    tick(&mut bot, &mut game, 4);
+    let scans = |game: &FakeGame| {
+        common::echoes(game)
+            .iter()
+            .filter(|e| e.starts_with("Scanning "))
+            .count()
+    };
+    assert_eq!(scans(&game), 1);
+    bot.logoff(&mut game);
+    bot.login(&mut game);
+    bot.with(&mut game, |_, cx| {
+        let dothingsbot::bot::Shared { config, log, .. } = &mut *cx.bot;
+        config.set(cx.game, log, |v| &mut v.bot.enabled, true);
+    });
+    tick(&mut bot, &mut game, 20);
+    assert!(bot.shared.is_running);
+    assert_eq!(scans(&game), 1);
+}
+
 #[test]
 fn the_scan_estimate_counts_ten_players_per_100_ms() {
     let mut game = game();

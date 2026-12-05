@@ -1,5 +1,5 @@
 //! The lost-items scan (`Lib/LostItems.cs`, §4.6): on the first bot tick
-//! after a login, and on the window's Scan button, every player file's
+//! after the first login of a client session, and on the window's Scan button, every player file's
 //! stolen items still in the pack become rows of the Lost Items list, ten
 //! players every 100 ms.
 //!
@@ -59,14 +59,14 @@ impl Default for LostItems {
     }
 }
 
-/// A character logged in: the plugin (and with it the scan's state) was
-/// loaded afresh in Decal, so the first tick scans again.
+/// A character logged in. The original keeps the scan's state in static
+/// fields, which outlive a logout to character selection: only the first
+/// login of a client session scans by itself. The list is a new window's,
+/// so it starts empty.
 pub fn on_login(cx: &mut Ctx<'_>) {
-    let revision = cx.bot.lost_items.revision + 1;
-    cx.bot.lost_items = LostItems {
-        revision,
-        ..LostItems::default()
-    };
+    let s = &mut cx.bot.lost_items;
+    s.rows.clear();
+    s.revision += 1;
 }
 
 /// `LostItems.ScanAll` (also the window's Scan button).
