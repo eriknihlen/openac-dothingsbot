@@ -116,9 +116,7 @@ fn process(
             stats::add_player_command_issued(cx, player, &e.command);
             cx.tell(
                 player,
-                &format!(
-                    "I'm a Bot running DoThingsBot v{VERSION}. - Download the plugin yourself at https://gitlab.com/trevis/dothingsbot ."
-                ),
+                &format!("I'm a Bot running DoThingsBot v{VERSION} by trevis, on OpenAC."),
             );
         }
         "reset" => {

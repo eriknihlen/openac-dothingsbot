@@ -71,7 +71,8 @@ server ids, valid on the same server.
 - The "Open log file" buttons copy the path to the clipboard and say so.
 - Echoes are not offered to other plugins as commands; the `/dtb` verb is
   always consumed, also in the forms the original passed on.
-- `about` reports this port's version.
+- `about` reports this port's version and credits trevis, without the link
+  to the original's download page.
 - Log timestamps always use `/` as the date separator.
 - The decimal separator, which the original took from the machine's
   culture, is taken from `config.xml`: the first setting whose value is a

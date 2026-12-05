@@ -434,3 +434,19 @@ fn logs_are_appended_once_per_file_per_tick() {
         .unwrap();
     assert!(debug_text.contains(" three\r\n"));
 }
+
+#[test]
+fn about_and_version_credit_trevis_and_link_nowhere() {
+    let mut game = game();
+    let mut bot = running(&mut game);
+    send_tell(&mut bot, &mut game, "Bob", "about");
+    send_tell(&mut bot, &mut game, "Al", "version");
+    let v = env!("CARGO_PKG_VERSION");
+    assert_eq!(
+        pending(&bot),
+        vec![
+            format!("/tell Bob, I'm a Bot running DoThingsBot v{v} by trevis, on OpenAC."),
+            format!("/tell Al, I'm a Bot running DoThingsBot v{v} by trevis, on OpenAC."),
+        ]
+    );
+}
