@@ -426,6 +426,8 @@ pub struct MainWindow {
     portals_enabled: bool,
     /// The id lists last seen, for the unknown-item check on change.
     seen_lists: Vec<Vec<i32>>,
+    /// Each id list's rows as its page's last refresh left them.
+    list_rows: Vec<Vec<(i32, String)>>,
     seen_revision: Option<u64>,
     messages: gifts::LogRows,
     gifts: gifts::LogRows,
@@ -453,6 +455,7 @@ impl MainWindow {
             craft_box: false,
             portals_enabled: false,
             seen_lists: vec![Vec::new(); INFINITES + 1],
+            list_rows: vec![Vec::new(); INFINITES + 1],
             seen_revision: None,
             messages: gifts::LogRows::default(),
             gifts: gifts::LogRows::default(),
@@ -501,7 +504,7 @@ impl MainWindow {
                 .collect();
             // The equipment and infinites pages drop unknown items.
             for which in 0..=INFINITES {
-                prune_unknown(cx, which);
+                self.list_rows[which] = refresh_list(cx, which);
             }
             // The Nav page: on with no spot yet takes the current one.
             let b = &cx.bot.config.v.bot;
@@ -546,7 +549,7 @@ impl MainWindow {
             if !changed.is_empty() {
                 with_cx(port, bot, |cx| {
                     for which in changed {
-                        prune_unknown(cx, which);
+                        self.list_rows[which] = refresh_list(cx, which);
                     }
                 });
             }
@@ -929,14 +932,9 @@ impl MainWindow {
             .set("NewAnnouncement", self.new_announcement.as_str());
         self.panel.set("GemCommand", self.gem_command.as_str());
         self.panel.set("GemHeading", self.gem_heading.as_str());
-        let rows = with_cx(port, bot, |cx| {
-            (
-                id_rows(cx, self.equipment_tab),
-                id_rows(cx, INFINITES),
-                gem_rows(cx),
-            )
-        });
-        let (equipment, infinites, gems) = rows;
+        let gems = with_cx(port, bot, gem_rows);
+        let equipment = self.list_rows[self.equipment_tab].clone();
+        let infinites = self.list_rows[INFINITES].clone();
         self.set_id_rows("Equip", &equipment);
         self.set_id_rows("Infinite", &infinites);
         self.panel.set(
@@ -1057,14 +1055,6 @@ fn copy_to_clipboard(cx: &mut Ctx<'_>, text: &str) {
     cx.echo(&format!("Copied to the clipboard: {text}"));
 }
 
-/// The rows of an id list: each known object's id and display name.
-fn id_rows(cx: &mut Ctx<'_>, which: usize) -> Vec<(i32, String)> {
-    let ids = id_list(which).0(&cx.bot.config.v).get().clone();
-    ids.into_iter()
-        .filter_map(|id| cx.game.object(id).map(|o| (id, util::display_name(&o))))
-        .collect()
-}
-
 /// The portal gem list: command, gem icon, gem name, heading.
 fn gem_rows(cx: &mut Ctx<'_>) -> Vec<(String, u32, String, i32)> {
     match cx.bot.config.portal_gem_commands() {
@@ -1079,22 +1069,40 @@ fn gem_rows(cx: &mut Ctx<'_>) -> Vec<(String, u32, String, i32)> {
     }
 }
 
-/// The pages' `Refresh…List`: an id of an unknown object is dropped from
-/// the setting, with an echo (each removal saves, as the original's).
-fn prune_unknown(cx: &mut Ctx<'_>, which: usize) {
+/// The pages' `Refresh…List`: the rows of an id list, each known object's
+/// id and display name. An unknown id is removed from the setting with an
+/// echo, and the removal's save raised the setting's `Changed`, which ran
+/// the refresh again inside the first: the inner run clears the rows and
+/// lists the shortened list, then the outer run goes on at its next index
+/// over that list, adding its rows again (`[unknown, B, C]` lists B, C,
+/// C).
+fn refresh_list(cx: &mut Ctx<'_>, which: usize) -> Vec<(i32, String)> {
+    let mut rows = Vec::new();
+    refresh_into(cx, which, &mut rows);
+    rows
+}
+
+fn refresh_into(cx: &mut Ctx<'_>, which: usize, rows: &mut Vec<(i32, String)>) {
     let (read, write) = id_list(which);
+    rows.clear();
+    let mut index = 0;
     loop {
-        let list = read(&cx.bot.config.v).get().clone();
-        let Some(at) = list.iter().position(|id| cx.game.object(*id).is_none()) else {
+        let mut list = read(&cx.bot.config.v).get().clone();
+        let Some(&id) = list.get(index) else {
             return;
         };
-        cx.echo(&format!(
-            "Removing unknown item from {} equipment list: {}",
-            UNKNOWN_LIST_NAMES[which], list[at]
-        ));
-        let mut list = list;
-        list.remove(at);
-        set(cx, write, list);
+        if let Some(object) = cx.game.object(id) {
+            rows.push((id, util::display_name(&object)));
+        } else {
+            cx.echo(&format!(
+                "Removing unknown item from {} equipment list: {id}",
+                UNKNOWN_LIST_NAMES[which]
+            ));
+            list.remove(index);
+            set(cx, write, list);
+            refresh_into(cx, which, rows);
+        }
+        index += 1;
     }
 }
 

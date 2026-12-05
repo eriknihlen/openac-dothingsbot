@@ -153,7 +153,8 @@ Kept on purpose (a fix would be a separate change):
 35. The "missing ingredients" reason runs the missing tools on without a
     separator.
 36. Equipment and infinite items unknown at login are dropped from the
-    settings.
+    settings, and the list then shows items after the dropped one again
+    (`[unknown, B, C]` lists B, C, C) until it changes.
 37. Removing a portal gem from the list can remove the wrong entry when the
     list has invalid or duplicate entries.
 38. Without a stamina or mana recovery spell, buffing stalls.

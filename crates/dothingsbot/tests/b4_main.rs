@@ -689,3 +689,48 @@ fn a_log_with_lines_but_no_rows_shows_nothing_and_breaks_split_as_read_line_did(
     h.click("ShowLogGifts");
     assert_eq!(h.texts("LogTexts"), ["Taper", "Pyreal"]);
 }
+
+#[test]
+fn an_unknown_item_first_in_a_list_shows_the_rest_with_the_last_twice() {
+    let mut h = Harness::new(equipped());
+    h.bot.with(&mut h.port.game, |_, cx| {
+        let Shared { config, log, .. } = &mut *cx.bot;
+        config.set(
+            cx.game,
+            log,
+            |v| &mut v.equipment.crafting,
+            vec![111, SWORD, ROBE],
+        );
+        config.set(
+            cx.game,
+            log,
+            |v| &mut v.bot.infinite_item_ids,
+            vec![333, LEATHER],
+        );
+    });
+    h.run(60);
+    h.click("ShowTabEquipment");
+    h.click("ShowEqCrafting");
+    // The removal's refresh ran inside the first: Sword, Robe, then the
+    // outer refresh's Robe again.
+    assert_eq!(
+        h.bot.shared.config.v.equipment.crafting.get(),
+        &[SWORD, ROBE]
+    );
+    assert_eq!(h.texts("EquipNames"), ["Sword", "Robe", "Robe"]);
+    assert_eq!(
+        h.texts("EquipIds"),
+        [SWORD.to_string(), ROBE.to_string(), ROBE.to_string()]
+    );
+    // Clicking the third row removes nothing (the list has two).
+    h.row("RemoveEquip", 2);
+    assert_eq!(
+        h.bot.shared.config.v.equipment.crafting.get(),
+        &[SWORD, ROBE]
+    );
+    // A lone item after the unknown one is listed once (the outer run
+    // ends).
+    h.click("ShowTabBot");
+    h.click("ShowBotInfinites");
+    assert_eq!(h.texts("InfiniteNames"), ["Infinite Leather"]);
+}
