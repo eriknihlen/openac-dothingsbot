@@ -17,8 +17,7 @@ Original: <https://gitlab.com/trevis/dothingsbot> (release 2.0.0.7, commit
 
 ## Requirements
 
-OpenAC 0.2.23 or later (plugin API 1.16). Until that client is released,
-build OpenAC from its `main` branch.
+OpenAC 0.2.23 or later (plugin API 1.16).
 
 ## Install
 
