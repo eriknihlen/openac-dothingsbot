@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "entry": "dothingsbot.wasm",
   "apiVersion": "1.16",
-  "minHostVersion": "0.2.22",
+  "minHostVersion": "0.2.23",
   "permissionsVersion": 1,
   "permissions": [
     { "name": "chat", "note": "Reads customers' tells and gifts, answers them, and posts its status lines, as DoThingsBot did." },

@@ -15,6 +15,11 @@ DoThingsBot installation can be copied over. Its known quirks are kept too
 Original: <https://gitlab.com/trevis/dothingsbot> (release 2.0.0.7, commit
 `fb678d5`). Licence: GPL-3.0, as the original (`LICENSE`, `NOTICE.md`).
 
+## Requirements
+
+OpenAC 0.2.23 or later (plugin API 1.16). Until that client is released,
+build OpenAC from its `main` branch.
+
 ## Install
 
 Install it from the OpenAC launcher's plugin list, or unzip a release into
