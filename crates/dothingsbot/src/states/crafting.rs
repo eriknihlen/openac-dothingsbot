@@ -426,7 +426,7 @@ impl BotCraftingState {
                         ),
                     );
                 } else {
-                    let location = recipes::tool_location(cx, &tools[0]);
+                    let location = recipes::tool_location(cx, Some(&tools[0]));
                     cx.tell(
                         &owner,
                         &format!(
@@ -552,7 +552,10 @@ impl State for BotCraftingState {
                 .as_ref()
                 .map(|d| d.recipe.clone())
                 .unwrap_or_default();
-            self.recipe = recipes::find_by_name(&cx.bot.recipes, &name).cloned();
+            self.recipe = recipes::find_by_name(&cx.bot.recipes, Some(&name))
+                .ok()
+                .flatten()
+                .cloned();
             self.bundle.borrow_mut().recipe = self.recipe.clone();
             if self.recipe.is_none() {
                 // The original's null recipe failed here; the recipes are

@@ -32,14 +32,18 @@ fn the_shipped_files_load_399_recipes_and_27_tools() {
     // Every tool a recipe names is among the used tools, so a recipe
     // never lacks one "for good" (`GetAllToolsNeeded` is always empty).
     assert!(r.tools.iter().all(|t| r.all_tools.contains(t)));
-    let aqua = recipes::find_by_name(r, "AQUA VITAE (15)").expect("case-insensitive");
+    let aqua = recipes::find_by_name(r, Some("AQUA VITAE (15)"))
+        .unwrap()
+        .expect("case-insensitive");
     let step = &aqua.steps[0];
     assert_eq!(step.use_, "Concentrated Aqua Incanta");
     assert_eq!(step.difficulty, 50);
     assert_eq!(step.success_amount, 15);
     assert_eq!(step.success_wcid, 24683);
     // A step without messages reads "Unknown" (it can never complete).
-    let arrow = recipes::find_by_name(r, "Wrapped Bundle of Chorizite Arrowheads").unwrap();
+    let arrow = recipes::find_by_name(r, Some("Wrapped Bundle of Chorizite Arrowheads"))
+        .unwrap()
+        .unwrap();
     let last = arrow.steps.last().unwrap();
     assert_eq!(last.success_message, "Unknown");
     assert_eq!(last.success_amount, 1);
@@ -50,7 +54,9 @@ fn the_shipped_files_load_399_recipes_and_27_tools() {
 fn the_ingredient_sets_keep_dotnet_dictionary_order() {
     let mut game = game();
     let bot = running(&mut game);
-    let cake = recipes::find_by_name(&bot.shared.recipes, "Wedding Cake").unwrap();
+    let cake = recipes::find_by_name(&bot.shared.recipes, Some("Wedding Cake"))
+        .unwrap()
+        .unwrap();
     let sets: Vec<String> = cake
         .ingredient_sets()
         .iter()
@@ -222,5 +228,31 @@ fn a_comment_in_a_data_file_is_logged_and_its_recipe_dropped() {
             .filter(|e| *e == "Error: Object reference not set to an instance of an object.")
             .count(),
         2
+    );
+}
+
+#[test]
+fn recipe_and_tool_with_no_words_fail_as_the_original_did() {
+    const NULL: &str = "Error: Object reference not set to an instance of an object.";
+    let mut game = game();
+    let mut bot = running(&mut game);
+    b2_common::configure(&mut bot, &mut game, |c, g, l| {
+        c.set(g, l, |v| &mut v.craft_bot.enabled, true);
+    });
+    game.clear_actions();
+    // FindByName(null) threw on the first recipe: logged, no reply.
+    send_tell(&mut bot, &mut game, "Bob", "recipe");
+    assert!(told_bob(&bot, &game).is_empty());
+    let nulls = |game: &dothingsbot::game::fake::FakeGame| {
+        common::echoes(game).iter().filter(|e| *e == NULL).count()
+    };
+    assert_eq!(nulls(&game), 1);
+    // GetToolLocation(null) threw at each named tools.xml entry, caught
+    // there; then the tool was not found.
+    send_tell(&mut bot, &mut game, "Bob", "tool");
+    assert_eq!(nulls(&game), 1 + 27);
+    assert_eq!(
+        told_bob(&bot, &game),
+        ["Unable to find a tool with the name ''"]
     );
 }

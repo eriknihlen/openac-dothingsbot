@@ -131,7 +131,7 @@ fn process(
                 return Ok(());
             }
             stats::add_player_command_issued(cx, player, &e.command);
-            let found = recipes::find_by_name(&cx.bot.recipes, &args).cloned();
+            let found = recipes::find_by_name(&cx.bot.recipes, e.arguments.as_deref())?.cloned();
             match found {
                 None => cx.tell(
                     player,
@@ -152,7 +152,7 @@ fn process(
                 return Ok(());
             }
             stats::add_player_command_issued(cx, player, &e.command);
-            let location = recipes::tool_location(cx, &args);
+            let location = recipes::tool_location(cx, e.arguments.as_deref());
             if location.is_empty() {
                 cx.tell(
                     player,

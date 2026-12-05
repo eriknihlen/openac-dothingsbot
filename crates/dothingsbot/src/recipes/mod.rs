@@ -189,18 +189,33 @@ fn load_recipes(cx: &mut Ctx<'_>) -> Vec<Recipe> {
 }
 
 /// `Recipes.FindByName`: case-insensitive exact name.
-#[must_use]
-pub fn find_by_name<'r>(recipes: &'r Recipes, name: &str) -> Option<&'r Recipe> {
+///
+/// # Errors
+/// No name (the command had no words): the original's `name.ToLower()`
+/// threw on the first recipe (none when there are no recipes).
+pub fn find_by_name<'r>(
+    recipes: &'r Recipes,
+    name: Option<&str>,
+) -> Result<Option<&'r Recipe>, String> {
+    let Some(name) = name else {
+        return if recipes.recipes.is_empty() {
+            Ok(None)
+        } else {
+            Err(NULL_REFERENCE.to_owned())
+        };
+    };
     let name = name.to_lowercase();
-    recipes
+    Ok(recipes
         .recipes
         .iter()
-        .find(|r| r.name.to_lowercase() == name)
+        .find(|r| r.name.to_lowercase() == name))
 }
 
 /// `Recipes.GetToolLocation`: the tool's `whereToAcquire` (case-insensitive
-/// name, `tools.xml` read again), empty when unknown.
-pub fn tool_location(cx: &mut Ctx<'_>, tool: &str) -> String {
+/// name, `tools.xml` read again), empty when unknown. With no name (the
+/// command had no words) each named entry's comparison threw and was
+/// logged.
+pub fn tool_location(cx: &mut Ctx<'_>, tool: Option<&str>) -> String {
     let doc = match load_resource(cx, "tools.xml") {
         Ok(doc) => doc,
         Err(e) => {
@@ -208,7 +223,7 @@ pub fn tool_location(cx: &mut Ctx<'_>, tool: &str) -> String {
             return String::new();
         }
     };
-    let tool = tool.to_lowercase();
+    let tool = tool.map(str::to_lowercase);
     let Some(root) = doc.root() else {
         return String::new();
     };
@@ -217,9 +232,14 @@ pub fn tool_location(cx: &mut Ctx<'_>, tool: &str) -> String {
             cx.exception("Recipes.GetToolLocation", NULL_REFERENCE);
             continue;
         };
-        if e.attribute("name")
-            .is_some_and(|n| n.to_lowercase() == tool)
-        {
+        let Some(name) = e.attribute("name") else {
+            continue;
+        };
+        let Some(tool) = tool.as_deref() else {
+            cx.exception("Recipes.GetToolLocation", NULL_REFERENCE);
+            continue;
+        };
+        if name.to_lowercase() == tool {
             return e.attribute("whereToAcquire").unwrap_or_default().to_owned();
         }
     }

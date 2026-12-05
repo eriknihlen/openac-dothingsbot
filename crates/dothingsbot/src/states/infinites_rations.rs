@@ -64,7 +64,7 @@ impl State for BotInfinitesRationsState {
             return;
         }
         let Some(tool) = util::get_inventory_item_by_name(cx.game, "Cooking Pot") else {
-            let location = recipes::tool_location(cx, "Cooking Pot");
+            let location = recipes::tool_location(cx, Some("Cooking Pot"));
             cx.tell(
                 &owner,
                 &format!("I'm missing a Cooking Pot.  It {location}"),
