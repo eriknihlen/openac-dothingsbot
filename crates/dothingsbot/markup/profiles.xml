@@ -1,5 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Slice B4: DoThingsBot's profiles window (§7). Placeholder until B4 lays it out. -->
-<panel title="DoThingsBot" theme="plugin" layout="column" padding="8" gap="8" w="350" h="250">
-  <label text="DoThingsBot" />
+<!-- DoThingsBot's buff profile manager (the original's
+     profileManagerView.xml, 556x348): pick a profile, move families and
+     profiles between the two lists, order them, save. Bot mode hides the
+     aliases, the new-profile box and the Profiles filter. The bindings are
+     declared in src/window/profiles.rs. -->
+<panel title="DoThingsBot: Buff Profile Manager" theme="plugin" layout="column" padding="8" gap="6"
+       w="620" h="440" minw="560" minh="380" resizable="true">
+
+  <group layout="row" gap="6" align="center">
+    <label text="Edit:" />
+    <menu w="210" items="{Profiles}" selected="{Profile}" onchange="{EditProfile}" rows="14" />
+    <group grow="1" />
+    <group layout="row" gap="6" align="center" visible="{BuffMode}">
+      <label text="Add New:" />
+      <field w="150" text="{NewName}" onchange="{TypeNewName}" />
+      <button text="Go" onclick="{AddNew}" />
+    </group>
+  </group>
+  <group layout="row" gap="6" align="center" visible="{BuffMode}">
+    <label text="Aliases (separated by spaces):" />
+    <field grow="1" text="{Aliases}" onchange="{TypeAliases}" maxlength="400" />
+  </group>
+
+  <group layout="row" gap="8" grow="1">
+    <group layout="column" gap="4" grow="1" basis="0">
+      <label text="Available Spells / Profiles" alignself="center" />
+      <list grow="1" rowheight="18" selected="{AvailableSelected}" onchange="{PickAvailable}">
+        <column type="icon" iconkind="did" width="20" values="{AvailableIcons}" onclick="{PickAvailable}" />
+        <column type="text" width="*" items="{AvailableNames}" />
+      </list>
+    </group>
+    <group layout="column" justify="center">
+      <button w="44" h="32" text="{MoveLabel}" onclick="{Move}"
+              tooltip="Move the selected row to the other list" />
+    </group>
+    <group layout="column" gap="4" grow="1" basis="0">
+      <label text="Profile Spells" alignself="center" />
+      <list grow="1" rowheight="18" selected="{ProfileSelected}" onchange="{PickProfile}">
+        <column type="icon" iconkind="did" width="20" values="{ProfileIcons}" onclick="{PickProfile}" />
+        <column type="text" width="*" items="{ProfileNames}" />
+        <column type="icon" iconkind="did" width="20" values="{ProfileUps}" onclick="{MoveUp}" />
+        <column type="icon" iconkind="did" width="20" values="{ProfileDowns}" onclick="{MoveDown}" />
+      </list>
+    </group>
+  </group>
+
+  <group layout="row" gap="8" align="center">
+    <label text="Filter Available By:" />
+    <group layout="row" visible="{BuffMode}">
+      <checkbox text="Profiles" checked="{ShowProfiles}" onchange="{SetShowProfiles}" />
+    </group>
+    <checkbox text="Creature" checked="{ShowCreature}" onchange="{SetShowCreature}" />
+    <checkbox text="Item" checked="{ShowItem}" onchange="{SetShowItem}" />
+    <checkbox text="Life" checked="{ShowLife}" onchange="{SetShowLife}" />
+    <group grow="1" />
+    <button text="Save Profile" onclick="{Save}" />
+  </group>
 </panel>

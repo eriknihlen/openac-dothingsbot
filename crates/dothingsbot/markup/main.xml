@@ -1,5 +1,318 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Slice B4: DoThingsBot's main window (§7). Placeholder until B4 lays it out. -->
-<panel title="DoThingsBot" theme="plugin" layout="column" padding="8" gap="8" w="350" h="250">
-  <label text="DoThingsBot" />
+<!-- DoThingsBot's main window (the original's mainView.xml, 350x250, in
+     the shared plugin theme): tabs Main, Equipment (Idle, Buffing,
+     Crafting, Tinkering), Bot (Buff, Craft, Portal, Tinker, Infinites),
+     Nav, Announcements, Logs (Messages, Gifts, LostItems) and Config. The
+     bindings are declared in src/window/main.rs. -->
+<panel title="DoThingsBot" theme="plugin" layout="column" padding="8" gap="6"
+       w="460" h="400" minw="420" minh="360" resizable="true">
+
+  <group layout="row" gap="2" align="center" wrap="true">
+    <tab text="Main" selected="{TabMain}" onclick="{ShowTabMain}" />
+    <tab text="Equipment" selected="{TabEquipment}" onclick="{ShowTabEquipment}" />
+    <tab text="Bot" selected="{TabBot}" onclick="{ShowTabBot}" />
+    <tab text="Nav" selected="{TabNav}" onclick="{ShowTabNav}" />
+    <tab text="Announcements" selected="{TabAnnouncements}" onclick="{ShowTabAnnouncements}" />
+    <tab text="Logs" selected="{TabLogs}" onclick="{ShowTabLogs}" />
+    <tab text="Config" selected="{TabConfig}" onclick="{ShowTabConfig}" />
+  </group>
+
+  <!-- ==================== Main ==================== -->
+  <group layout="column" gap="4" grow="1" visible="{TabMain}">
+    <checkbox text="Bot Enabled" checked="{BotEnabled}" onchange="{SetBotEnabled}" />
+    <group layout="column" gap="4" padding="0 0 0 16">
+      <checkbox text="Enable Buff Bot" checked="{BuffBotEnabled}" onchange="{SetBuffBotEnabled}" />
+      <checkbox text="Enable Craft Bot" checked="{CraftBotEnabled}" onchange="{SetCraftBotEnabled}" />
+      <checkbox text="Enable Portal Bot" checked="{PortalBotEnabled}" onchange="{SetPortalBotEnabled}" />
+      <checkbox text="Enable Tinker Bot" checked="{TinkerBotEnabled}" onchange="{SetTinkerBotEnabled}" />
+    </group>
+    <group grow="1" />
+    <label text="!!! IMPORTANT PLEASE READ !!!" alignself="center" color="theme:accent|#FFE8D8B0" />
+    <label text="The AC window CANNOT be minimized, but window focus is not required." alignself="center" />
+    <label text="If you encounter an issue please report it on the gitlab page." alignself="center" />
+    <button text="https://gitlab.com/trevis/dothingsbot" onclick="{OpenIssues}" alignself="center"
+            tooltip="Copies the address of the issues page to the clipboard" />
+  </group>
+
+  <!-- ==================== Equipment ==================== -->
+  <group layout="column" gap="6" grow="1" visible="{TabEquipment}">
+    <group layout="row" gap="2" align="center">
+      <tab text="Idle" selected="{EqIdle}" onclick="{ShowEqIdle}" />
+      <tab text="Buffing" selected="{EqBuffing}" onclick="{ShowEqBuffing}" />
+      <tab text="Crafting" selected="{EqCrafting}" onclick="{ShowEqCrafting}" />
+      <tab text="Tinkering" selected="{EqTinkering}" onclick="{ShowEqTinkering}" />
+    </group>
+    <list grow="1" rowheight="20" selected="{EquipSelected}" onchange="{RemoveEquip}">
+      <column type="icon" iconkind="item" width="24" values="{EquipIcons}" onclick="{RemoveEquip}" />
+      <column type="text" width="*" items="{EquipNames}" />
+      <column type="text" width="90" items="{EquipIds}" />
+    </list>
+    <group layout="row" gap="6" align="center">
+      <label text="Click a list item to remove." grow="1" color="theme:muted|#FFC7B98F" />
+      <button text="Add Selected" onclick="{AddSelectedEquip}" />
+      <button text="Add Equipped" onclick="{AddEquippedEquip}" />
+    </group>
+  </group>
+
+  <!-- ==================== Bot ==================== -->
+  <group layout="column" gap="6" grow="1" visible="{TabBot}">
+    <group layout="row" gap="2" align="center">
+      <tab text="Buff" selected="{BotBuff}" onclick="{ShowBotBuff}" />
+      <tab text="Craft" selected="{BotCraft}" onclick="{ShowBotCraft}" />
+      <tab text="Portal" selected="{BotPortal}" onclick="{ShowBotPortal}" />
+      <tab text="Tinker" selected="{BotTinker}" onclick="{ShowBotTinker}" />
+      <tab text="Infinites" selected="{BotInfinites}" onclick="{ShowBotInfinites}" />
+    </group>
+
+    <!-- Buff -->
+    <group layout="column" gap="6" grow="1" visible="{BotBuff}">
+      <checkbox text="Enable TreeStats automatic buffs ('buff' command)"
+                checked="{TreeStatsBuffs}" onchange="{SetTreeStatsBuffs}" />
+      <checkbox text="Enable single buffs (strength, coordination, warmagic, etc)"
+                checked="{SingleBuffs}" onchange="{SetSingleBuffs}" />
+      <checkbox text="Bane when no shield present on target (keep off)"
+                checked="{AlwaysBanes}" onchange="{SetAlwaysBanes}" />
+      <group layout="row" gap="6" align="center">
+        <label text="Limit other buffs to level:" />
+        <field w="40" text="{LimitBuffLevel}" onchange="{TypeLimitBuffLevel}" onblur="{CommitLimitBuffLevel}" />
+      </group>
+      <group layout="row" gap="6" align="center">
+        <label text="Get Mana At:" w="100" minw="100" />
+        <slider grow="1" h="16" min="0" max="100" value="{ManaAt}" onchange="{SetManaAt}" />
+        <label text="{ManaAtText}" w="40" minw="40" />
+      </group>
+      <group layout="row" gap="6" align="center">
+        <label text="Get Stamina At:" w="100" minw="100" />
+        <slider grow="1" h="16" min="0" max="100" value="{StaminaAt}" onchange="{SetStaminaAt}" />
+        <label text="{StaminaAtText}" w="40" minw="40" />
+      </group>
+      <group grow="1" />
+      <group layout="row" gap="8" justify="center">
+        <button text="Reload Buff Profiles" onclick="{ReloadProfiles}" />
+        <button text="Manage Buff Profiles" onclick="{ManageBuffProfiles}" />
+      </group>
+    </group>
+
+    <!-- Craft -->
+    <group layout="column" gap="6" grow="1" visible="{BotCraft}">
+      <checkbox text="Pause crafting sessions for tinkering/buff jobs."
+                checked="{PauseCrafting}" onchange="{SetPauseCrafting}" />
+      <group layout="row" gap="6" align="center">
+        <label text="Limit crafting sessions to" />
+        <field w="50" text="{CraftSessionLimit}" onchange="{TypeCraftSessionLimit}" onblur="{CommitCraftSessionLimit}" />
+        <label text="seconds. (0 disables)" />
+      </group>
+      <checkbox text="Skip user confirmation when 100% chance to craft."
+                checked="{CraftSkipConfirm}" onchange="{SetCraftSkipConfirm}" />
+      <group layout="row" gap="6" align="center">
+        <label text="Keep equipment on after job delay (secs, 0=disable):" grow="1" />
+        <field w="50" text="{CraftKeepDelay}" onchange="{TypeCraftKeepDelay}" onblur="{CommitCraftKeepDelay}" />
+      </group>
+    </group>
+
+    <!-- Portal -->
+    <group layout="column" gap="4" grow="1" visible="{BotPortal}">
+      <group layout="row" gap="6" align="center">
+        <label text="Portal" w="70" minw="70" color="theme:accent|#FFE8D8B0" />
+        <label text="Extra Cmd" w="90" minw="90" color="theme:accent|#FFE8D8B0" />
+        <label text="Location" grow="1" color="theme:accent|#FFE8D8B0" />
+        <label text="Heading" w="56" minw="56" color="theme:accent|#FFE8D8B0" />
+      </group>
+      <group layout="row" gap="6" align="center">
+        <label text="Primary:" w="70" minw="70" />
+        <field w="90" text="{PrimaryExtra}" onchange="{TypePrimaryExtra}" onblur="{CommitPrimaryExtra}" />
+        <field grow="1" text="{PrimaryLocation}" onchange="{TypePrimaryLocation}" onblur="{CommitPrimaryLocation}" />
+        <field w="56" text="{PrimaryHeading}" onchange="{TypePrimaryHeading}" onblur="{CommitPrimaryHeading}" />
+      </group>
+      <group layout="row" gap="6" align="center">
+        <label text="Secondary:" w="70" minw="70" />
+        <field w="90" text="{SecondaryExtra}" onchange="{TypeSecondaryExtra}" onblur="{CommitSecondaryExtra}" />
+        <field grow="1" text="{SecondaryLocation}" onchange="{TypeSecondaryLocation}" onblur="{CommitSecondaryLocation}" />
+        <field w="56" text="{SecondaryHeading}" onchange="{TypeSecondaryHeading}" onblur="{CommitSecondaryHeading}" />
+      </group>
+      <label text="(Heading 0 = North, 90 = East, 180 = South, 270 = West)" alignself="center"
+             color="theme:muted|#FFC7B98F" />
+      <group layout="row" gap="6" align="center">
+        <label text="Portal Gem Low Comp Count (0 disables):" />
+        <field w="50" text="{GemLowCount}" onchange="{TypeGemLowCount}" onblur="{CommitGemLowCount}" />
+      </group>
+      <list grow="1" header="true" rowheight="20" selected="{GemSelected}" onchange="{GemClicked}">
+        <column type="text" header="Command" width="90" items="{GemCommands}" />
+        <column type="icon" iconkind="did" width="24" values="{GemIcons}" onclick="{GemClicked}" />
+        <column type="text" header="Portal Gem" width="*" items="{GemNames}" />
+        <column type="text" header="Heading" width="60" items="{GemHeadings}" />
+        <column type="icon" iconkind="did" width="24" values="{GemDeletes}" onclick="{RemoveGem}" />
+      </list>
+      <group layout="row" gap="6" align="center">
+        <label text="Command:" />
+        <field w="90" text="{GemCommand}" onchange="{TypeGemCommand}" />
+        <label text="Heading:" />
+        <field w="44" text="{GemHeading}" onchange="{TypeGemHeading}" />
+        <group grow="1" />
+        <button text="Add Selected Gem" onclick="{AddGem}" />
+      </group>
+    </group>
+
+    <!-- Tinker -->
+    <group layout="column" gap="6" grow="1" visible="{BotTinker}">
+      <checkbox text="Skip user confirmation when 100% chance to tinker."
+                checked="{TinkerSkipConfirm}" onchange="{SetTinkerSkipConfirm}" />
+      <group layout="row" gap="6" align="center">
+        <label text="Keep equipment on after job delay (secs, 0=disable):" grow="1" />
+        <field w="50" text="{TinkerKeepDelay}" onchange="{TypeTinkerKeepDelay}" onblur="{CommitTinkerKeepDelay}" />
+      </group>
+    </group>
+
+    <!-- Infinites -->
+    <group layout="column" gap="6" grow="1" visible="{BotInfinites}">
+      <list grow="1" rowheight="20" selected="{InfiniteSelected}" onchange="{RemoveInfinite}">
+        <column type="icon" iconkind="item" width="24" values="{InfiniteIcons}" onclick="{RemoveInfinite}" />
+        <column type="text" width="*" items="{InfiniteNames}" />
+        <column type="text" width="90" items="{InfiniteIds}" />
+      </list>
+      <group layout="row" gap="6" align="center">
+        <label text="Click on a listed item to remove." grow="1" color="theme:muted|#FFC7B98F" />
+        <button text="Add Selected Item" onclick="{AddInfinite}" />
+      </group>
+    </group>
+  </group>
+
+  <!-- ==================== Nav ==================== -->
+  <group layout="column" gap="12" grow="1" visible="{TabNav}">
+    <checkbox text="Enable Navigation" checked="{EnableNav}" onchange="{SetEnableNav}" />
+    <group layout="row" gap="8" align="center">
+      <label text="Sticky Point:" />
+      <label text="{StickyPoint}" grow="1" />
+      <button text="Set Sticky Point" onclick="{SetStickyPoint}" />
+    </group>
+    <group layout="row" gap="8" align="center">
+      <label text="Max distance to StickyPoint before navigating:" grow="1" />
+      <field w="84" text="{StickyMaxDistance}" onchange="{TypeStickyMaxDistance}" onblur="{CommitStickyMaxDistance}" />
+    </group>
+  </group>
+
+  <!-- ==================== Announcements ==================== -->
+  <group layout="column" gap="6" grow="1" visible="{TabAnnouncements}">
+    <group layout="row" gap="8" align="center">
+      <checkbox text="Enable Announcements" grow="1" basis="0"
+                checked="{AnnouncementsEnabled}" onchange="{SetAnnouncementsEnabled}" />
+      <checkbox text="Enable Stats Spam" grow="1" basis="0"
+                checked="{StatSpam}" onchange="{SetStatSpam}" />
+    </group>
+    <group layout="row" gap="6" align="center">
+      <label text="Startup Announce:" w="110" minw="110" />
+      <field grow="1" text="{StartupMessage}" onchange="{TypeStartupMessage}" onblur="{CommitStartupMessage}" />
+    </group>
+    <group layout="row" gap="6" align="center">
+      <label text="Announce Interval (minutes):" grow="1" />
+      <field w="50" text="{AnnounceInterval}" onchange="{TypeAnnounceInterval}" onblur="{CommitAnnounceInterval}" />
+    </group>
+    <group layout="row" gap="6" align="center">
+      <field grow="1" text="{NewAnnouncement}" onchange="{TypeNewAnnouncement}" maxlength="400" />
+      <button text="Add" onclick="{AddAnnouncement}" />
+    </group>
+    <list grow="1" items="{Announcements}" selected="{AnnouncementSelected}" onchange="{RemoveAnnouncement}" />
+    <label text="Click on a listed item to remove." color="theme:muted|#FFC7B98F" />
+  </group>
+
+  <!-- ==================== Logs ==================== -->
+  <group layout="column" gap="6" grow="1" visible="{TabLogs}">
+    <group layout="row" gap="2" align="center">
+      <tab text="Messages" selected="{LogMessages}" onclick="{ShowLogMessages}" />
+      <tab text="Gifts" selected="{LogGifts}" onclick="{ShowLogGifts}" />
+      <tab text="LostItems" selected="{LogLostItems}" onclick="{ShowLogLostItems}" />
+    </group>
+    <group layout="column" gap="6" grow="1" visible="{LogTextShown}">
+      <list grow="1" rowheight="18" selected="{LogSelected}">
+        <column type="text" width="100" items="{LogTimes}" />
+        <column type="text" width="100" items="{LogNames}" />
+        <column type="text" width="*" items="{LogTexts}" />
+      </list>
+      <group layout="row" gap="12" justify="center">
+        <button text="Clear log file" onclick="{ClearLog}" />
+        <button text="Open log file" onclick="{OpenLog}"
+                tooltip="Copies the log file's path to the clipboard" />
+      </group>
+    </group>
+    <group layout="column" gap="6" grow="1" visible="{LogLostItems}">
+      <list grow="1" rowheight="20" selected="{LostSelected}">
+        <column type="text" width="140" items="{LostOwners}" />
+        <column type="icon" iconkind="item" width="24" values="{LostIcons}" onclick="{LostClicked}" />
+        <column type="text" width="*" items="{LostNames}" />
+      </list>
+      <button text="Scan for lost items" onclick="{ScanLostItems}" alignself="center" />
+    </group>
+  </group>
+
+  <!-- ==================== Config ==================== -->
+  <group layout="column" gap="5" grow="1" visible="{TabConfig}">
+    <group layout="row" gap="6" align="center">
+      <label text="Default Heading (0=N, 90=E, 180=S, 270=W):" grow="1" />
+      <field w="50" text="{DefaultHeading}" onchange="{TypeDefaultHeading}" onblur="{CommitDefaultHeading}" />
+    </group>
+    <checkbox text="Respond to unknown commands" checked="{RespondUnknown}" onchange="{SetRespondUnknown}" />
+    <checkbox text="Fastcast self buffs" checked="{FastCast}" onchange="{SetFastCast}" />
+    <checkbox text="Enable 'reset' command to kill client" checked="{ResetCommand}" onchange="{SetResetCommand}" />
+    <group layout="row" gap="6" align="center">
+      <label text="LogOff when mobs within" />
+      <field w="40" text="{MonsterDistance}" onchange="{TypeMonsterDistance}" onblur="{CommitMonsterDistance}" />
+      <label text="meters." />
+    </group>
+    <label text="Low Component Warning Levels" alignself="center" color="theme:accent|#FFE8D8B0" />
+    <group layout="row" gap="8">
+      <group layout="column" gap="2" grow="1" basis="0">
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon0}" w="20" h="20" />
+          <field w="44" text="{Comp0}" onchange="{TypeComp0}" onblur="{CommitComp0}" />
+          <label text="{CompName0}" />
+        </group>
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon1}" w="20" h="20" />
+          <field w="44" text="{Comp1}" onchange="{TypeComp1}" onblur="{CommitComp1}" />
+          <label text="{CompName1}" />
+        </group>
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon2}" w="20" h="20" />
+          <field w="44" text="{Comp2}" onchange="{TypeComp2}" onblur="{CommitComp2}" />
+          <label text="{CompName2}" />
+        </group>
+      </group>
+      <group layout="column" gap="2" grow="1" basis="0">
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon3}" w="20" h="20" />
+          <field w="44" text="{Comp3}" onchange="{TypeComp3}" onblur="{CommitComp3}" />
+          <label text="{CompName3}" />
+        </group>
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon4}" w="20" h="20" />
+          <field w="44" text="{Comp4}" onchange="{TypeComp4}" onblur="{CommitComp4}" />
+          <label text="{CompName4}" />
+        </group>
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon5}" w="20" h="20" />
+          <field w="44" text="{Comp5}" onchange="{TypeComp5}" onblur="{CommitComp5}" />
+          <label text="{CompName5}" />
+        </group>
+      </group>
+      <group layout="column" gap="2" grow="1" basis="0">
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon6}" w="20" h="20" />
+          <field w="44" text="{Comp6}" onchange="{TypeComp6}" onblur="{CommitComp6}" />
+          <label text="{CompName6}" />
+        </group>
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon7}" w="20" h="20" />
+          <field w="44" text="{Comp7}" onchange="{TypeComp7}" onblur="{CommitComp7}" />
+          <label text="{CompName7}" />
+        </group>
+        <group layout="row" gap="4" align="center">
+          <icon did="{CompIcon8}" w="20" h="20" />
+          <field w="44" text="{Comp8}" onchange="{TypeComp8}" onblur="{CommitComp8}" />
+          <label text="{CompName8}" />
+        </group>
+      </group>
+    </group>
+    <group grow="1" />
+    <button text="Manage Bot Spell Profiles" onclick="{ManageBotProfiles}" alignself="center" />
+  </group>
 </panel>

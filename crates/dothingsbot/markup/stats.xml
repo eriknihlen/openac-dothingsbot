@@ -1,5 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Slice B4: DoThingsBot's stats window (§7). Placeholder until B4 lays it out. -->
-<panel title="DoThingsBot" theme="plugin" layout="column" padding="8" gap="8" w="350" h="250">
-  <label text="DoThingsBot" />
+<!-- DoThingsBot's stats window (the original's statsView.xml, 500x415):
+     tabs Session Stats, Global Stats, Character Stats; three columns of
+     three framed blocks (a header that echoes the block, rows that echo
+     themselves). The bindings are declared in src/window/stats.rs. -->
+<panel title="DoThingsBot: Stats" theme="plugin" layout="column" padding="8" gap="6"
+       w="600" h="470" minw="540" minh="420" resizable="true">
+
+  <group layout="row" gap="2" align="center">
+    <tab text="Session Stats" selected="{StatsSession}" onclick="{ShowStatsSession}" />
+    <tab text="Global Stats" selected="{StatsGlobal}" onclick="{ShowStatsGlobal}" />
+    <tab text="Character Stats" selected="{StatsCharacter}" onclick="{ShowStatsCharacter}" />
+  </group>
+
+  <group layout="row" gap="8" grow="1">
+    <group layout="column" gap="8" grow="1" basis="0">
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head0}" onclick="{EchoHead0}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel0}" onchange="{Row0}">
+          <column type="text" width="*" items="{Keys0}" />
+          <column type="text" width="70" align="right" items="{Values0}" />
+        </list>
+      </group>
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head1}" onclick="{EchoHead1}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel1}" onchange="{Row1}">
+          <column type="text" width="*" items="{Keys1}" />
+          <column type="text" width="70" align="right" items="{Values1}" />
+        </list>
+      </group>
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head2}" onclick="{EchoHead2}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel2}" onchange="{Row2}">
+          <column type="text" width="*" items="{Keys2}" />
+          <column type="text" width="70" align="right" items="{Values2}" />
+        </list>
+      </group>
+    </group>
+    <group layout="column" gap="8" grow="1" basis="0">
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head3}" onclick="{EchoHead3}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel3}" onchange="{Row3}">
+          <column type="text" width="*" items="{Keys3}" />
+          <column type="text" width="60" align="right" items="{Values3}" />
+        </list>
+      </group>
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head4}" onclick="{EchoHead4}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel4}" onchange="{Row4}">
+          <column type="text" width="*" items="{Keys4}" />
+          <column type="text" width="60" align="right" items="{Values4}" />
+        </list>
+      </group>
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head5}" onclick="{EchoHead5}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel5}" onchange="{Row5}">
+          <column type="text" width="*" items="{Keys5}" />
+          <column type="text" width="60" align="right" items="{Values5}" />
+        </list>
+      </group>
+    </group>
+    <group layout="column" gap="8" grow="1" basis="0">
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head6}" onclick="{EchoHead6}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel6}" onchange="{Row6}">
+          <column type="text" width="*" items="{Keys6}" />
+          <column type="text" width="60" align="right" items="{Values6}" />
+        </list>
+      </group>
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head7}" onclick="{EchoHead7}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel7}" onchange="{Row7}">
+          <column type="text" width="*" items="{Keys7}" />
+          <column type="text" width="60" align="right" items="{Values7}" />
+        </list>
+      </group>
+      <group layout="column" grow="1" basis="0" border="theme:border|#FF61573B">
+        <button text="{Head8}" onclick="{EchoHead8}" tooltip="Echo this block to the chat window" />
+        <list grow="1" rowheight="18" selected="{Sel8}" onchange="{Row8}">
+          <column type="text" width="*" items="{Keys8}" />
+          <column type="text" width="60" align="right" items="{Values8}" />
+        </list>
+      </group>
+    </group>
+  </group>
+
+  <group layout="row" gap="8" align="center">
+    <group layout="row" gap="6" align="center" visible="{StatsCharacter}">
+      <label text="Select Character:" />
+      <menu w="200" items="{Characters}" selected="{Character}" onchange="{SelectCharacter}" rows="12" />
+    </group>
+    <group grow="1" />
+    <button text="Echo to Chat Window" onclick="{Echo}" />
+  </group>
 </panel>

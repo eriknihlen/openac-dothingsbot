@@ -16,7 +16,8 @@ openac-plugin.workspace = true
 openac-plugin-compat.workspace = true
 
 [dev-dependencies]
-ac-plugin-abi.workspace = true
+ac-plugin-abi = { workspace = true, features = ["ui-host"] }
+ac-plugin-ui.workspace = true
 
 [lints]
 workspace = true

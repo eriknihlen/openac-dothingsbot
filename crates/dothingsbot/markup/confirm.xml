@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Slice B4: DoThingsBot's confirm window (§7). Placeholder until B4 lays it out. -->
-<panel title="DoThingsBot" theme="plugin" layout="column" padding="8" gap="8" w="350" h="250">
-  <label text="DoThingsBot" />
+<!-- DoThingsBot's confirm popup (the original's confirmView.xml, 180x145):
+     shown modal over the main window when a log file is to be cleared. The
+     bindings are declared in src/window/main.rs. -->
+<panel title="DoThingsBot - Confirm" theme="plugin" layout="column" padding="10" gap="10"
+       w="240" h="160" minw="200" minh="140">
+  <label text="{ConfirmText}" grow="1" />
+  <group layout="row" gap="12" justify="center">
+    <button text="Cancel" w="70" onclick="{Cancel}" />
+    <button text="Confirm" w="70" onclick="{Confirm}" />
+  </group>
 </panel>

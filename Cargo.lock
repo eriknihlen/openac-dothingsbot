@@ -81,6 +81,7 @@ name = "dothingsbot"
 version = "0.1.0"
 dependencies = [
  "ac-plugin-abi",
+ "ac-plugin-ui",
  "openac-plugin",
  "openac-plugin-compat",
 ]
