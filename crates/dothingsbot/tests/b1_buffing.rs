@@ -588,8 +588,8 @@ fn bot_profiles_are_read_each_time_and_missing_ones_echo() {
 
 #[test]
 fn the_editor_writes_the_shipped_editor_files_back_byte_for_byte() {
-    // The files the original's editor wrote (one-space indent); the
-    // repository holds them with CRLF line ends.
+    // The files the original's editor wrote (one-space indent, LF line
+    // ends), shipped as its repository holds them.
     let (mut game, mut bot) = shipped_bot(false);
     for (kind, path, name) in [
         (ProfileKind::Buff, "BuffProfiles/2h.xml", "2h"),
@@ -600,9 +600,7 @@ fn the_editor_writes_the_shipped_editor_files_back_byte_for_byte() {
         (ProfileKind::Bot, "BotProfiles/buff.xml", "buff"),
         (ProfileKind::Bot, "BotProfiles/idle.xml", "idle"),
     ] {
-        let shipped = String::from_utf8(fixtures::shipped(path))
-            .unwrap()
-            .replace("\r\n", "\n");
+        let shipped = String::from_utf8(fixtures::shipped(path)).unwrap();
         let written = bot.with(&mut game, |_, cx| {
             let p = editor::load_for_edit(cx, kind, name).expect(name);
             editor::file_contents(&cx.bot.buffs, &p).unwrap()
