@@ -26,7 +26,7 @@ fn running() -> Harness {
     assert!(h.bot.shared.is_running);
     let s = &mut h.bot.shared.stats;
     s.player_commands_issued
-        .insert("Horan".into(), counts(&[("buff", 3), ("help", 1)]));
+        .insert("Quill".into(), counts(&[("buff", 3), ("help", 1)]));
     s.player_commands_issued
         .insert("Bob".into(), counts(&[("buff", 2), ("portal", 5)]));
     s.operating_cost = 345;
@@ -34,9 +34,9 @@ fn running() -> Harness {
     s.lowest_successful_tinker_chance = 12.5;
     s.lowest_successful_tinker_chance_description = "Steel(wk3) on Sword".into();
     s.player_imbues_landed
-        .insert("Horan".into(), counts(&[("Iron", 1)]));
+        .insert("Quill".into(), counts(&[("Iron", 1)]));
     s.player_imbues_failed
-        .insert("Horan".into(), counts(&[("Iron", 2), ("Steel", 1)]));
+        .insert("Quill".into(), counts(&[("Iron", 2), ("Steel", 1)]));
     h.show(Win::Stats, true);
     h.run(300);
     h.raw_echoes();
@@ -176,7 +176,7 @@ fn the_global_tab_reads_the_global_stats_and_the_player_files() {
     h.port
         .game
         .data
-        .insert("Coldeve/Bot/users/Horan.json".into(), b"{}".to_vec());
+        .insert("Coldeve/Bot/users/Quill.json".into(), b"{}".to_vec());
     let g = &mut h.bot.shared.stats.global;
     g.uptime = 90_061;
     g.operating_revenue = 5;
@@ -190,8 +190,8 @@ fn the_global_tab_reads_the_global_stats_and_the_player_files() {
     assert_eq!(h.raw_echoes()[0], "Global Stats");
 }
 
-fn horan() -> Vec<u8> {
-    let mut d = PlayerData::new("Horan");
+fn quill() -> Vec<u8> {
+    let mut d = PlayerData::new("Quill");
     d.balance = -1_500;
     d.total_buffs_cast = 42;
     d.commands_issued = counts(&[("buff", 4)]);
@@ -204,13 +204,13 @@ fn the_character_tab_shows_a_chosen_player() {
     h.port
         .game
         .data
-        .insert("Coldeve/Bot/users/Horan.json".into(), horan());
+        .insert("Coldeve/Bot/users/Quill.json".into(), quill());
     h.act_on(Win::Stats, "ShowStatsCharacter", Av::None);
-    assert_eq!(texts(&h, "Characters"), ["", "Horan"]);
+    assert_eq!(texts(&h, "Characters"), ["", "Quill"]);
     assert_eq!(text(&h, "Character"), "");
-    h.act_on(Win::Stats, "SelectCharacter", Av::Text("Horan".into()));
-    assert_eq!(text(&h, "Character"), "Horan");
-    assert_eq!(text(&h, "Head0"), "Horan");
+    h.act_on(Win::Stats, "SelectCharacter", Av::Text("Quill".into()));
+    assert_eq!(text(&h, "Character"), "Quill");
+    assert_eq!(text(&h, "Head0"), "Quill");
     assert_eq!(texts(&h, "Keys0"), ["Balance:"]);
     assert_eq!(texts(&h, "Values0"), ["-1,500p"]);
     assert_eq!(texts(&h, "Values1")[0], "42");
@@ -227,7 +227,7 @@ fn the_character_tab_shows_a_chosen_player() {
         ]
     );
     h.act_on(Win::Stats, "Echo", Av::None);
-    assert_eq!(h.raw_echoes()[0], "Character Stats: Horan");
+    assert_eq!(h.raw_echoes()[0], "Character Stats: Quill");
 }
 
 #[test]
@@ -236,16 +236,16 @@ fn a_job_starting_switches_a_shown_character_tab_to_its_owner() {
     h.port
         .game
         .data
-        .insert("Coldeve/Bot/users/Horan.json".into(), horan());
+        .insert("Coldeve/Bot/users/Quill.json".into(), quill());
     // Not on the Character tab: nothing changes.
-    h.bot.shared.ui.show_character_stats = Some("Horan".into());
+    h.bot.shared.ui.show_character_stats = Some("Quill".into());
     h.run(60);
     assert_eq!(h.windows.stats.character(), "");
     h.act_on(Win::Stats, "ShowStatsCharacter", Av::None);
-    h.bot.shared.ui.show_character_stats = Some("Horan".into());
+    h.bot.shared.ui.show_character_stats = Some("Quill".into());
     h.run(60);
-    assert_eq!(h.windows.stats.character(), "Horan");
+    assert_eq!(h.windows.stats.character(), "Quill");
     h.run(1100);
-    assert_eq!(text(&h, "Head0"), "Horan");
-    assert_eq!(text(&h, "Character"), "Horan");
+    assert_eq!(text(&h, "Head0"), "Quill");
+    assert_eq!(text(&h, "Character"), "Quill");
 }

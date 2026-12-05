@@ -441,13 +441,13 @@ fn the_log_pages_list_newest_first_and_clear_through_the_confirm_popup() {
     let mut h = Harness::new(|g| {
         g.data.insert(
             "Coldeve/Bot/messages.txt".into(),
-            b"24/01/02 3:04|Horan|hello\r\n24/01/02 3:05|Horan|again\r\nbroken line\r\n".to_vec(),
+            b"24/01/02 3:04|Bob|hello\r\n24/01/02 3:05|Bob|again\r\nbroken line\r\n".to_vec(),
         );
         g.data_root_description = Some("C:/Data".into());
     });
     h.click("ShowTabLogs");
     assert_eq!(h.texts("LogTexts"), ["again", "hello"]);
-    assert_eq!(h.texts("LogNames"), ["Horan", "Horan"]);
+    assert_eq!(h.texts("LogNames"), ["Bob", "Bob"]);
     assert_eq!(h.texts("LogTimes"), ["24/01/02 3:05", "24/01/02 3:04"]);
     h.click("ShowLogGifts");
     assert_eq!(h.texts("LogTexts"), ["No gifts received"]);
@@ -486,13 +486,13 @@ fn the_log_pages_list_newest_first_and_clear_through_the_confirm_popup() {
 #[test]
 fn a_new_message_shows_in_the_log_page() {
     let mut h = Harness::new(|_| {});
-    common::send_tell(&mut h.bot, &mut h.port.game, "Horan", "message hi there");
+    common::send_tell(&mut h.bot, &mut h.port.game, "Bob", "message hi there");
     // The bot is not running, so the message page does not log it.
     h.run(300);
     h.click("ShowTabLogs");
     assert_eq!(h.texts("LogTexts"), ["No messages received"]);
     h.check("BotEnabled", true);
-    common::send_tell(&mut h.bot, &mut h.port.game, "Horan", "message hi there");
+    common::send_tell(&mut h.bot, &mut h.port.game, "Bob", "message hi there");
     h.run(300);
     assert_eq!(h.texts("LogTexts"), ["hi there"]);
 }
@@ -554,20 +554,20 @@ fn the_lost_items_page_shows_the_scans_rows_and_starts_a_scan() {
     // A scan's rows show when it finds them.
     let s = &mut h.bot.shared.lost_items;
     s.rows.push(LostItemRow {
-        player: "Horan".into(),
+        player: "Bob".into(),
         icon: 0x0600_1234,
         name: "Sword".into(),
     });
     s.revision += 1;
     h.run(300);
-    assert_eq!(h.texts("LostOwners"), ["Horan"]);
+    assert_eq!(h.texts("LostOwners"), ["Bob"]);
     assert_eq!(h.texts("LostNames"), ["Sword"]);
     assert_eq!(h.uints_of(Win::Main, "LostIcons"), [0x0600_1234]);
     // The button scans every player file.
     h.port
         .game
         .data
-        .insert("Coldeve/Bot/users/Horan.json".into(), b"{}".to_vec());
+        .insert("Coldeve/Bot/users/Bob.json".into(), b"{}".to_vec());
     h.click("ScanLostItems");
     assert!(h.texts("LostOwners").is_empty());
     assert_eq!(
@@ -680,7 +680,7 @@ fn a_log_with_lines_but_no_rows_shows_nothing_and_breaks_split_as_read_line_did(
         );
         g.data.insert(
             "Coldeve/Bot/gifts.txt".into(),
-            b"t1|Horan|Pyreal\rt2|Horan|Taper\nnot|a|row|here".to_vec(),
+            b"t1|Bob|Pyreal\rt2|Bob|Taper\nnot|a|row|here".to_vec(),
         );
     });
     h.click("ShowTabLogs");

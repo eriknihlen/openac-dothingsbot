@@ -1,7 +1,7 @@
 # Parity checklist
 
-One row per subsection of the behaviour spec (`2026-12-05-dothingsbot-spec.md`
-in the ProjectAC documentation; § numbers below are its sections). Status:
+One row per subsection of the port's behaviour specification (kept with
+the maintainers' notes; § numbers below are its sections). Status:
 **done** (ported and tested), **stub** (the module or state exists with its
 name and transitions, the body is its slice's), **n/a** (nothing to port).
 Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
