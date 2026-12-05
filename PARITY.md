@@ -13,7 +13,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 2.1 | Inbound parsing: tells → commands, local `whereto`, gifts regex | A | done | `chat.rs` :: `a_tell_becomes_a_command…`, `names_outside…`, `whereto_in_local_chat…`; `commands.rs` :: `messages_and_gifts…` |
 | 2.2 | Job dispatch rules: idle-or-replayed, queue replies, unknown commands | A | done | `commands.rs` :: `a_job_while_busy…`, `unknown_commands…`; `states.rs` :: `the_owner_of_a_running_job…` |
 | 2.3 | Customer commands (every row; buff, recipe, tool, recipes, comps, profiles call B1/B2 data) | A | done (B data stubbed) | `commands.rs` :: `every_command…`, `gates_answer…`, `remove_never_removes…`, `whereto_names…`, `the_skills_job_runs…` |
-| 2.4 | Commands consumed by job states (B3: `cancel` in trading, from any player; B1: `cancel` in buffing, from the owner only) | B1–B3 | B1, B3 done; B2 stub | `b3_trading.rs` :: `cancel_declines…`; `b1_states.rs` :: `the_owner_can_cancel…` |
+| 2.4 | Commands consumed by job states (B3: `cancel` in trading, from any player; B1: `cancel` in buffing, from the owner only; B2: tinker `cancel`/`go`, craft `cancel`/`go`/`always`/numbers, dye colours, from any player) | B1–B3 | done | `b3_trading.rs` :: `cancel_declines…`; `b1_states.rs` :: `the_owner_can_cancel…`; `b2_tinkering.rs` :: `cancel_while_asked…`, `a_low_chance_asks…`; `b2_crafting.rs` :: `several_recipes_are_offered…`, `the_customer_is_asked…`; `b2_infinites.rs` :: `several_dyes…` |
 | 2.5 | Operator `/dtb` commands | A | done | `commands.rs` :: `operator_commands…` |
 | 2.6 | Outbound pipeline: 3 s quiet, 500 ms / 8 per 9 s, duplicates, commands first, spam format | A | done | `chat.rs` :: `the_outbound_queue…`, `a_duplicate…`, `a_line_break…`, `a_command_goes_out_first…`, `spam_becomes…` |
 | 2.7 | Help texts, infinites line | A | done | `commands.rs` :: `every_command…`, `help_topics…` |
@@ -33,7 +33,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 3.4 | `BotCheckStolenItemsState` (dead code) | A | done | — |
 | 3.4 | `BotBuffingState`, `BotBuffing_EnsureBuffedState`, `BotBuffing_FinishedState`, `BotBuffState` | B1 | done | `b1_states.rs` (all) |
 | 3.4 | `BotTradingState` and its five children (180 s timeout, open with 3 tries + one more, identify, accept, invalid item restart, partner vs own reset, give back, 90/120/20 s timeouts; a stopped child keeps listening as an orphan; the bot's own accept raised from the trade's own-accepted flag) | B3 | done | `b3_trading.rs` (all) |
-| 3.4 | Tinkering, crafting, infinites states | B2 | stub | — |
+| 3.4 | Tinkering (wrapper and six children; a stopped child stays subscribed, as the original), crafting, infinites states | B2 | done | `b2_tinkering.rs`, `b2_crafting.rs`, `b2_infinites.rs` (all) |
 | 3.4 | `BotSummonPortalState` | B3 | done (stamina/mana checks are B1's) | `b3_portals.rs` (all) |
 | 3.4 | `BotStickyState` | A | done (client walk) | `states.rs` :: `idle_walks_back…` |
 | 3.5 | Transition graph | A (wiring) | done for A states; B targets wired | `states.rs` |
@@ -44,10 +44,10 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | § | Behaviour | Slice | Status | Test |
 |---|---|---|---|---|
 | 4.1 | Buffing: families, profiles (NTFS listing order, include reversal), spell choice, recovery, rare timer, TreeStats (5 s timeout on the bot tick), customer buffs | B1 | done | `b1_buffing.rs` (all); `b1_states.rs` (all) |
-| 4.2 | Tinkering: item validation (in `bundle.rs`, A), salvage tables, states | A/B2 | validation done, tables stub | — |
-| 4.3 | Crafting: data files, ingredient algebra, validation, state, pause | B2 (validation flow A) | stub | — |
+| 4.2 | Tinkering: item validation (in `bundle.rs`, A), salvage tables and names, order (.NET quicksort), states, the craft question (38 % lone imbue, 100 % never asked) | A/B2 | done | `b2_salvage.rs` (all); `b2_tinkering.rs` (all) |
+| 4.3 | Crafting: data files, ingredient algebra (.NET Dictionary order), validation, `recipe`/`tool` replies, state, pause, time limit, resume | B2 (validation flow A) | done | `b2_recipes.rs` (all); `b2_crafting.rs` (all) |
 | 4.4 | Portals: spells 157/2648, headings (compass degrees, unchanged for `face_heading`), gems, low-gem warning, `whereto` (A) | B3 | done | `b3_portals.rs` (all); `commands.rs` :: `whereto_names…` |
-| 4.5 | Infinites | B2 | stub | — |
+| 4.5 | Infinites: rations, leather, dye (choose and apply) | B2 | done | `b2_infinites.rs` (all) |
 | 4.6 | Lost items (`GetStolenItems` A; scan B3: first tick after login, button, 10 per 100 ms, rows for B4) | A/B3 | done | `states.rs` :: `lost_items_with_nothing…`; `b3_background.rs` :: `the_first_tick_scans…`, `the_scan_estimate…`, `the_scan_waits…`; `b3_trading.rs` :: `lostitems_trades_back…` |
 | 4.7 | Small helpers: combat mode, face heading, stop moving, distances | A | done | `states.rs` |
 | 4.8 | Sticky spot (distance formula kept, walk by navigation) | A | done | `states.rs` :: `the_sticky_distance…`, `idle_walks_back…` |

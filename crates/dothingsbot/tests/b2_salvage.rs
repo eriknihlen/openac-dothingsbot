@@ -252,9 +252,8 @@ fn the_accept_check_needs_a_target_for_the_salvage() {
     );
     // Clothing is never a target.
     let shirt = loot(9, "Shirt", ObjectClass::Clothing, 6, 6, 0);
-    assert_eq!(
-        final_check(&[shirt, bag(11, 6, 7.0)]).0,
-        false,
+    assert!(
+        !final_check(&[shirt, bag(11, 6, 7.0)]).0,
         "clothing is no target"
     );
     // No salvage: checked as a recipe, whatever the command, so buff items
