@@ -20,6 +20,9 @@ pub struct DoThingsBotPlugin {
     windows: Option<Windows>,
     last_think: Option<i64>,
     cast_revision: Option<i64>,
+    /// Logged in to the game but not yet to the bot: the server name was
+    /// still unknown, and the bot's files live under it. Retried each tick.
+    login_pending: bool,
 }
 
 impl DoThingsBotPlugin {
@@ -32,6 +35,10 @@ impl DoThingsBotPlugin {
     fn login(&mut self, host: &mut Host<'_>) {
         if let Some(bot) = self.bot.as_mut() {
             bot.login(&mut HostGame::new(host));
+            self.login_pending = !bot.shared.is_logged_in;
+            if self.login_pending {
+                return;
+            }
             if let Some(windows) = self.windows.as_mut() {
                 windows.login(host, bot);
             }
@@ -69,6 +76,9 @@ impl Plugin for DoThingsBotPlugin {
     }
 
     fn tick(&mut self, host: &mut Host<'_>) {
+        if self.login_pending {
+            self.login(host);
+        }
         let logged_in = self.bot.as_ref().is_some_and(|b| b.shared.is_logged_in);
         if logged_in {
             // A finished cast (the original's game event 0x01C7).
@@ -94,6 +104,7 @@ impl Plugin for DoThingsBotPlugin {
         match &event {
             Event::LoginComplete => self.login(host),
             Event::Logoff => {
+                self.login_pending = false;
                 if let Some(bot) = self.bot.as_mut() {
                     bot.logoff(&mut HostGame::new(host));
                     if let Some(windows) = self.windows.as_mut() {

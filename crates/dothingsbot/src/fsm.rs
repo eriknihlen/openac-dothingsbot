@@ -68,6 +68,8 @@ pub struct Machine {
     /// The current state's name, also while it is out of its slot (being
     /// called).
     current_name: Option<&'static str>,
+    /// The current state's job, also while it is out of its slot.
+    current_bundle: Option<BundleRef>,
     next: Option<StateBox>,
     /// The current state has been exited and the next not yet entered
     /// (`PreviousState != null`).
@@ -142,7 +144,7 @@ impl Machine {
     /// The current state's job.
     #[must_use]
     pub fn current_bundle(&self) -> Option<BundleRef> {
-        self.current.as_ref().and_then(|s| s.bundle())
+        self.current_bundle.clone()
     }
 
     /// `ChangeState`: records `next` (replacing any pending state) and
@@ -216,6 +218,7 @@ impl Machine {
             };
             self.current = None;
             self.current_name = Some(state.name());
+            self.current_bundle = state.bundle();
             let line = format!("{}{}: EnterState", self.prefix(), state.name());
             cx.debug(&line);
             state.enter(self, cx);

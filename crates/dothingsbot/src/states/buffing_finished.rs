@@ -1,7 +1,6 @@
-//! Slice B1: `BotBuffing_FinishedState` (§3.4: the marker state, class `Finished`).
-//!
-//! Stub: its name, its constructor and an empty body, already wired into
-//! the transitions; slice B1 fills the body.
+//! `BotBuffing_FinishedState` (class `Finished`, §3.4): the marker the
+//! self-buffing child machine ends in; it does nothing. `BotBuffingState`
+//! watches for it.
 
 use crate::bot::Ctx;
 use crate::bundle::BundleRef;
