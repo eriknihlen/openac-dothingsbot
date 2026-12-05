@@ -516,3 +516,16 @@ fn only_a_question_still_on_screen_is_answered() {
             .any(|a| matches!(a, Action::AnswerDialog(..)))
     );
 }
+
+#[test]
+fn the_distance_between_objects_is_flat_as_decals_distance_2d() {
+    let at = |ew: f64, ns: f64, elevation: f64| openac_plugin::world::Position {
+        east_west: ew,
+        north_south: ns,
+        elevation,
+        ..Default::default()
+    };
+    // 0.025 map units east: 6 m, whatever the height difference.
+    let d = dothingsbot::game::distance_2d_meters(&at(10.0, 20.0, 0.0), &at(10.025, 20.0, 40.0));
+    assert!((d - 6.0).abs() < 1e-9, "{d}");
+}

@@ -73,7 +73,8 @@ pub fn distance_to_sticky_spot(cx: &mut Ctx<'_>) -> f32 {
 /// the forward key against whatever stopped it).
 const RETRY_MS: i64 = 1000;
 
-/// The bearing from the character to the spot, compass degrees clockwise
+/// Decal's `CoordsObject.AngleToCoords`: the bearing from the character to
+/// the spot, `atan2(ΔEW, ΔNS)` in degrees 0 to 360, clockwise
 /// from north (as `FaceHeading` takes them).
 fn bearing_to_spot(here: &Position, ew: f64, ns: f64) -> f64 {
     (ew - here.east_west)

@@ -334,6 +334,19 @@ pub struct Position {
     pub local: (f32, f32),
 }
 
+/// `WorldFilter.Distance(id1, id2) × 240`: Decal's two-argument
+/// `Distance` is its 2D one (`Distance2D`), the map-coordinate distance
+/// with no height, in metres.
+#[must_use]
+pub fn distance_2d_meters(
+    a: &openac_plugin::world::Position,
+    b: &openac_plugin::world::Position,
+) -> f64 {
+    let dx = a.east_west - b.east_west;
+    let dy = a.north_south - b.north_south;
+    (dx * dx + dy * dy).sqrt() * 240.0
+}
+
 /// Decal's `SpellTable.GetByName`: the table kept in id order, the first
 /// spell whose name equals `name` ignoring case.
 #[must_use]
@@ -580,7 +593,7 @@ pub trait Game {
     /// Every object the client knows (for `GetByName`, `GetByContainer`,
     /// `GetByObjectClass`).
     fn objects(&mut self) -> Vec<GameObject>;
-    /// The distance between two objects in metres (Decal's
+    /// The flat distance between two objects in metres (Decal's
     /// `WorldFilter.Distance × 240`); none when either is unplaced.
     fn distance(&mut self, a: ObjectId, b: ObjectId) -> Option<f64>;
     /// The current selection.
@@ -1221,10 +1234,7 @@ impl Game for HostGame<'_, '_> {
     fn distance(&mut self, a: ObjectId, b: ObjectId) -> Option<f64> {
         let pa = self.host.object(to_sdk_id(a))?.position?;
         let pb = self.host.object(to_sdk_id(b))?.position?;
-        let dx = pa.east_west - pb.east_west;
-        let dy = pa.north_south - pb.north_south;
-        let dz = pa.elevation - pb.elevation;
-        Some((dx * dx + dy * dy + dz * dz).sqrt() * 240.0)
+        Some(distance_2d_meters(&pa, &pb))
     }
 
     fn selection(&mut self) -> Option<ObjectId> {
