@@ -1,7 +1,7 @@
 //! Slice B1's test fixtures: a spell table, a character who can buff, the
 //! shipped profile files, a customer. Included by the `b1_*` tests with
 //! `#[path]`; as a test target of its own it holds no tests.
-#![allow(dead_code)]
+#![allow(dead_code, missing_docs)]
 
 use dothingsbot::game::fake::FakeGame;
 use dothingsbot::game::{GameObject, LongKey, ObjectClass, Spell, Vitals, skill};
@@ -238,8 +238,7 @@ pub fn make_buffer(game: &mut FakeGame) {
         mana: 100,
         max_mana: 100,
     };
-    let mut next = 0x7000_0000;
-    for name in [
+    for (next, name) in (0x7000_0000..).zip([
         "Foci of Enchantment",
         "Foci of Verdancy",
         "Foci of Artifice",
@@ -252,9 +251,8 @@ pub fn make_buffer(game: &mut FakeGame) {
         "Pyreal Scarab",
         "Platinum Scarab",
         "Mana Scarab",
-    ] {
+    ]) {
         game.add_object(stack(next, name, 10));
-        next += 1;
     }
 }
 

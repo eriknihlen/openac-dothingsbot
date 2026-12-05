@@ -161,8 +161,8 @@ impl BotBuffingEnsureBuffedState {
         if !cx.ensure_combat_state(CombatMode::Magic) {
             return Ok(());
         }
-        if !spells::ensure_enough_stamina(cx, self.ready_to_cast)?
-            || !spells::ensure_enough_mana(cx, self.ready_to_cast)?
+        if !spells::try_ensure_enough_stamina(cx, self.ready_to_cast)?
+            || !spells::try_ensure_enough_mana(cx, self.ready_to_cast)?
         {
             self.ready_to_cast = false;
             return Ok(());

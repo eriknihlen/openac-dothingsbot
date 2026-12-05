@@ -239,7 +239,7 @@ fn refresh_follows_the_time_left_of_that_exact_spell() {
 fn low_stamina_or_mana_casts_the_best_recovery_spell() {
     let mut game = buffer();
     assert_eq!(
-        with_cx(&mut game, |cx| spells::ensure_enough_stamina(cx, true)),
+        with_cx(&mut game, |cx| spells::try_ensure_enough_stamina(cx, true)),
         Ok(true)
     );
     // 49 of 100 is below 50 %: Revitalize Self VI (the best known).
@@ -250,7 +250,7 @@ fn low_stamina_or_mana_casts_the_best_recovery_spell() {
         max_mana: 100,
     };
     assert_eq!(
-        with_cx(&mut game, |cx| spells::ensure_enough_stamina(cx, true)),
+        with_cx(&mut game, |cx| spells::try_ensure_enough_stamina(cx, true)),
         Ok(false)
     );
     assert_eq!(
@@ -260,17 +260,17 @@ fn low_stamina_or_mana_casts_the_best_recovery_spell() {
     // Not ready: no cast.
     game.clear_actions();
     assert_eq!(
-        with_cx(&mut game, |cx| spells::ensure_enough_stamina(cx, false)),
+        with_cx(&mut game, |cx| spells::try_ensure_enough_stamina(cx, false)),
         Ok(false)
     );
     assert!(game.actions.is_empty());
     assert_eq!(
-        with_cx(&mut game, |cx| spells::ensure_enough_mana(cx, true)),
+        with_cx(&mut game, |cx| spells::try_ensure_enough_mana(cx, true)),
         Ok(true)
     );
     game.vitals.mana = 10;
     assert_eq!(
-        with_cx(&mut game, |cx| spells::ensure_enough_mana(cx, true)),
+        with_cx(&mut game, |cx| spells::try_ensure_enough_mana(cx, true)),
         Ok(false)
     );
     assert_eq!(
@@ -283,7 +283,7 @@ fn low_stamina_or_mana_casts_the_best_recovery_spell() {
     game.spellbook.retain(|s| *s != id::STAM_TO_MANA_SELF_VI);
     game.clear_actions();
     assert_eq!(
-        with_cx(&mut game, |cx| spells::ensure_enough_mana(cx, true)),
+        with_cx(&mut game, |cx| spells::try_ensure_enough_mana(cx, true)),
         Err(spells::NO_RECOVERY_SPELL.to_owned())
     );
     assert_eq!(echoes(&game), ["Could not find spell: Meditative Trance"]);

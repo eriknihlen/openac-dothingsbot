@@ -147,10 +147,10 @@ impl BotBuffState {
         if !cx.ensure_combat_state(CombatMode::Magic) {
             return Ok(());
         }
-        if !spells::ensure_enough_stamina(cx, true)? {
+        if !spells::try_ensure_enough_stamina(cx, true)? {
             return Ok(());
         }
-        if !spells::ensure_enough_mana(cx, true)? {
+        if !spells::try_ensure_enough_mana(cx, true)? {
             return Ok(());
         }
         let owner = self.owner();

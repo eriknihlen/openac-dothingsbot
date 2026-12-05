@@ -564,7 +564,7 @@ fn below(current: i32, max: i32, percent: i32) -> bool {
 ///
 /// # Errors
 /// No castable recovery spell.
-pub fn ensure_enough_stamina(cx: &mut Ctx<'_>, ready_to_cast: bool) -> Result<bool, String> {
+pub fn try_ensure_enough_stamina(cx: &mut Ctx<'_>, ready_to_cast: bool) -> Result<bool, String> {
     let vitals = cx.game.vitals();
     let percent = *cx.bot.config.v.buff_bot.get_stamina_at.get();
     if below(vitals.stamina, vitals.max_stamina, percent) {
@@ -579,12 +579,12 @@ pub fn ensure_enough_stamina(cx: &mut Ctx<'_>, ready_to_cast: bool) -> Result<bo
     Ok(true)
 }
 
-/// `EnsureEnoughMana(readyToCast)`: as [`ensure_enough_stamina`] with
+/// `EnsureEnoughMana(readyToCast)`: as [`try_ensure_enough_stamina`] with
 /// `GetManaAt` and the stamina-to-mana spells.
 ///
 /// # Errors
 /// No castable recovery spell.
-pub fn ensure_enough_mana(cx: &mut Ctx<'_>, ready_to_cast: bool) -> Result<bool, String> {
+pub fn try_ensure_enough_mana(cx: &mut Ctx<'_>, ready_to_cast: bool) -> Result<bool, String> {
     let vitals = cx.game.vitals();
     let percent = *cx.bot.config.v.buff_bot.get_mana_at.get();
     if below(vitals.mana, vitals.max_mana, percent) {
@@ -597,6 +597,24 @@ pub fn ensure_enough_mana(cx: &mut Ctx<'_>, ready_to_cast: bool) -> Result<bool,
         return Ok(false);
     }
     Ok(true)
+}
+
+/// `EnsureEnoughStamina(readyToCast)` for a caller whose think simply ends
+/// on the original's exception (the portal state): the exception logged,
+/// false.
+pub fn ensure_enough_stamina(cx: &mut Ctx<'_>, ready_to_cast: bool) -> bool {
+    try_ensure_enough_stamina(cx, ready_to_cast).unwrap_or_else(|e| {
+        cx.exception("Spells.EnsureEnoughStamina", &e);
+        false
+    })
+}
+
+/// `EnsureEnoughMana(readyToCast)`, as [`ensure_enough_stamina`].
+pub fn ensure_enough_mana(cx: &mut Ctx<'_>, ready_to_cast: bool) -> bool {
+    try_ensure_enough_mana(cx, ready_to_cast).unwrap_or_else(|e| {
+        cx.exception("Spells.EnsureEnoughMana", &e);
+        false
+    })
 }
 
 /// Decal's integer `Duration` and `TimeRemaining` of an enchantment, and

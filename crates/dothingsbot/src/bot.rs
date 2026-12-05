@@ -79,6 +79,14 @@ pub struct Shared {
     pub last_combat_state_command: Option<i64>,
     /// Requests for the windows.
     pub ui: UiRequests,
+    /// Child machines of exited parent states whose current state still
+    /// listens: the original stopped a child machine without calling its
+    /// state's `Exit`, so that state kept its event handlers until the
+    /// plugin unloaded. They hear every event before the live machine.
+    pub orphaned_machines: Vec<Machine>,
+    /// The character's own trade acceptance as last seen (see
+    /// [`DoThingsBot::hear_own_accept`]).
+    pub own_trade_accepted: bool,
     last_dequeue: i64,
 }
 
@@ -109,6 +117,8 @@ impl Shared {
             pending_confirmation: None,
             last_combat_state_command: None,
             ui: UiRequests::default(),
+            orphaned_machines: Vec::new(),
+            own_trade_accepted: false,
             last_dequeue: now,
         }
     }
@@ -263,6 +273,10 @@ impl DoThingsBot {
         let Some(me) = game.character() else {
             return;
         };
+        // The files live under the server's name: wait until the client knows it.
+        if me.server.trim().is_empty() {
+            return;
+        }
         let now = game.now_ms();
         let paths = Paths::new(&me.server, &me.name);
         self.shared.me = me;
@@ -292,6 +306,8 @@ impl DoThingsBot {
             cx.bot.stats = Stats::new(cx);
             // `new DoThingsBot()`: a fresh machine, queue and job state.
             *machine = Machine::new();
+            cx.bot.orphaned_machines.clear();
+            cx.bot.own_trade_accepted = false;
             cx.bot.chat.on_login(cx.now);
             cx.bot.queue.clear();
             cx.bot.current_bundle = None;
@@ -324,8 +340,28 @@ impl DoThingsBot {
 
     /// `Current_RenderFrame` throttled to 50 ms: the bot's think.
     pub fn think(&mut self, game: &mut dyn Game) {
+        if self.shared.is_logged_in {
+            self.hear_own_accept(game);
+        }
         self.with(game, think);
         self.shared.log.flush(game, false);
+    }
+
+    /// Decal raised `AcceptTrade` for the character's own acceptance too
+    /// (ACE echoes it to the accepting player with their own id); the host
+    /// reports only the partner's. The bot watches the trade's own-accepted
+    /// flag (set by that echo) and raises the event when it comes on, on
+    /// each think and before each trade event.
+    pub fn hear_own_accept(&mut self, game: &mut dyn Game) {
+        let accepted = game.trade().my_accepted;
+        let rising = accepted && !self.shared.own_trade_accepted;
+        self.shared.own_trade_accepted = accepted;
+        if rising {
+            let me = self.shared.me.id;
+            self.with(game, |machine, cx| {
+                on_event(machine, cx, &BotEvent::TradeAccepted { target: me });
+            });
+        }
     }
 
     /// An event from the game, to every listener in the original's
@@ -333,6 +369,9 @@ impl DoThingsBot {
     /// the dispatcher and the states' command listeners), the bot's trade
     /// tracking, then the state machine.
     pub fn on_event(&mut self, game: &mut dyn Game, event: &BotEvent) {
+        if self.shared.is_logged_in && is_trade_event(event) {
+            self.hear_own_accept(game);
+        }
         self.with(game, |machine, cx| on_event(machine, cx, event));
         self.shared.log.flush(game, false);
     }
@@ -610,7 +649,39 @@ pub fn on_event(machine: &mut Machine, cx: &mut Ctx<'_>, event: &BotEvent) {
         }
         _ => {}
     }
+    deliver_to_orphans(cx, event);
     machine.deliver(cx, event);
+}
+
+/// One of the secure trade's events.
+fn is_trade_event(event: &BotEvent) -> bool {
+    matches!(
+        event,
+        BotEvent::TradeOpened { .. }
+            | BotEvent::TradeEnded { .. }
+            | BotEvent::TradeItemAdded { .. }
+            | BotEvent::TradeAccepted { .. }
+            | BotEvent::TradeReset { .. }
+            | BotEvent::TradeItemRemoved { .. }
+            | BotEvent::TradeAcceptanceWithdrawn { .. }
+            | BotEvent::TradeAcceptancesCleared
+            | BotEvent::TradeItemRefused { .. }
+            | BotEvent::TradeCompleted
+    )
+}
+
+/// Hands an event to the orphaned child machines (see
+/// [`Shared::orphaned_machines`]), oldest first.
+fn deliver_to_orphans(cx: &mut Ctx<'_>, event: &BotEvent) {
+    if cx.bot.orphaned_machines.is_empty() {
+        return;
+    }
+    let mut orphans = std::mem::take(&mut cx.bot.orphaned_machines);
+    for orphan in &mut orphans {
+        orphan.deliver(cx, event);
+    }
+    orphans.append(&mut cx.bot.orphaned_machines);
+    cx.bot.orphaned_machines = orphans;
 }
 
 /// `ChatManager.RaiseChatCommandEvent`: the Messages page, the dispatcher
@@ -620,5 +691,7 @@ pub fn raise_command(machine: &mut Machine, cx: &mut Ctx<'_>, command: &ChatComm
     if cx.bot.is_running && cx.bot.is_logged_in {
         commands::process_command(machine, cx, command, false);
     }
-    machine.deliver(cx, &BotEvent::Command(command.clone()));
+    let event = BotEvent::Command(command.clone());
+    deliver_to_orphans(cx, &event);
+    machine.deliver(cx, &event);
 }
