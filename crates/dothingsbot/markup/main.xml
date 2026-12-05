@@ -237,7 +237,7 @@
     <group layout="column" gap="6" grow="1" visible="{LogLostItems}">
       <list grow="1" rowheight="20" selected="{LostSelected}">
         <column type="text" width="140" items="{LostOwners}" />
-        <column type="icon" iconkind="item" width="24" values="{LostIcons}" onclick="{LostClicked}" />
+        <column type="icon" iconkind="did" width="24" values="{LostIcons}" onclick="{LostClicked}" />
         <column type="text" width="*" items="{LostNames}" />
       </list>
       <button text="Scan for lost items" onclick="{ScanLostItems}" alignself="center" />

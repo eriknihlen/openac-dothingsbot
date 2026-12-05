@@ -28,7 +28,7 @@ use crate::config::{Setting, SettingValue, Values};
 use crate::game::{Game, HostGame};
 
 pub use main::{ConfirmWindow, MainWindow};
-pub use profiles::{ProfileSource, ProfilesWindow};
+pub use profiles::ProfilesWindow;
 pub use stats::StatsWindow;
 
 /// The game and the windows' panels, as the windows reach them.
@@ -92,46 +92,6 @@ impl UiPort for HostPort<'_, '_> {
     }
 }
 
-/// What the windows need from slices that were written beside this one:
-/// the lost-items scan (B3) and the buff profiles (B1). The defaults do
-/// nothing; the plugin connects the real ones.
-pub struct Hooks {
-    /// `LostItems.ScanAll` (the LostItems page's button).
-    pub scan_lost_items: fn(&mut Ctx<'_>),
-    /// The scan's rows, in the order it found them.
-    pub lost_item_rows: fn(&Shared) -> Vec<LostItemRow>,
-    /// The buff and bot profiles, for the profile manager.
-    pub profiles: Box<dyn ProfileSource>,
-}
-
-impl std::fmt::Debug for Hooks {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Hooks").finish_non_exhaustive()
-    }
-}
-
-impl Default for Hooks {
-    fn default() -> Self {
-        Self {
-            scan_lost_items: |_| {},
-            lost_item_rows: |_| Vec::new(),
-            profiles: Box::new(profiles::NoProfiles),
-        }
-    }
-}
-
-/// One row of the LostItems list (§4.6): the player whose item it is, the
-/// item, its display name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LostItemRow {
-    /// The owner (a player file's name).
-    pub owner: String,
-    /// The item's id (its icon is drawn from it).
-    pub object_id: i32,
-    /// `Util.GetGameItemDisplayName`.
-    pub name: String,
-}
-
 /// How often the windows look at whether they are shown, milliseconds.
 pub const POLL_MS: i64 = 250;
 /// How often a shown main window redraws what it shows (item names, the
@@ -149,8 +109,6 @@ pub struct Windows {
     pub stats: StatsWindow,
     /// The buff profile manager.
     pub profiles: ProfilesWindow,
-    /// The other slices' parts.
-    pub hooks: Hooks,
     last_poll: Option<i64>,
 }
 
@@ -165,7 +123,6 @@ impl Windows {
             confirm: ConfirmWindow::new(host.register_panel(&main::confirm_panel_spec())?),
             stats: StatsWindow::new(host.register_panel(&stats::panel_spec())?),
             profiles: ProfilesWindow::new(host.register_panel(&profiles::panel_spec())?),
-            hooks: Hooks::default(),
             last_poll: None,
         })
     }
@@ -205,25 +162,17 @@ impl Windows {
         }
         let panel = action.panel;
         if panel == self.main.panel_id() {
-            let request = self
-                .main
-                .act(port, bot, &self.hooks, &action.handler, &action.value);
+            let request = self.main.act(port, bot, &action.handler, &action.value);
             self.follow(port, bot, request);
         } else if panel == self.confirm.panel_id() {
             let request = self.confirm.act(port, bot, &action.handler, &mut self.main);
             self.follow(port, bot, request);
             // A cleared log shows at once.
-            self.main.refresh(port, bot, &self.hooks);
+            self.main.refresh(port, bot);
         } else if panel == self.stats.panel_id() {
             self.stats.act(port, bot, &action.handler, &action.value);
         } else if panel == self.profiles.panel_id() {
-            self.profiles.act(
-                port,
-                bot,
-                self.hooks.profiles.as_ref(),
-                &action.handler,
-                &action.value,
-            );
+            self.profiles.act(port, bot, &action.handler, &action.value);
         }
     }
 
@@ -236,8 +185,7 @@ impl Windows {
             }
             Request::CloseConfirm => self.confirm.close(port),
             Request::EditProfiles(mode) => {
-                self.profiles
-                    .edit(port, bot, self.hooks.profiles.as_ref(), mode);
+                self.profiles.edit(port, bot, mode);
             }
         }
     }
@@ -255,7 +203,7 @@ impl Windows {
         let due = self.last_poll.is_none_or(|t| now - t >= POLL_MS);
         if due {
             self.last_poll = Some(now);
-            self.main.poll(port, bot, &self.hooks, now);
+            self.main.poll(port, bot, now);
             self.stats.poll(port, bot, now);
         }
     }
@@ -265,10 +213,10 @@ impl Windows {
         if !bot.shared.is_logged_in {
             return;
         }
-        self.main.login(port, bot, &self.hooks);
+        self.main.login(port, bot);
         self.confirm.close(port);
         self.stats.login(port);
-        self.profiles.login(port, bot, self.hooks.profiles.as_ref());
+        self.profiles.login(port, bot);
         self.last_poll = None;
     }
 
@@ -290,7 +238,7 @@ pub enum Request {
     /// Close the confirm popup.
     CloseConfirm,
     /// Open the profile manager in a mode.
-    EditProfiles(profiles::Mode),
+    EditProfiles(crate::buffs::ProfileKind),
 }
 
 // ---- Helpers shared by the windows. ----

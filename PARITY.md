@@ -67,7 +67,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 6.3 | Every setting: path, description, default, validators | A | done | `files.rs` :: `a_fresh_config…` (golden) |
 | 6.4 | Folders at login | A | done | — |
 | 6.5 | `queue.xml` | A | done | `files.rs` :: `queue_xml…` |
-| 6.6 | Resource files shipped byte-exact; profiles read layered, the editor's file written byte-exact (B1 model, B4 window) | A/B1/B4 | done (window B4) | `b1_buffing.rs` :: `the_editor_writes_the_shipped…`, `a_profile_file_parses…`, `the_data_root_overrides…` |
+| 6.6 | Resource files shipped byte-exact; profiles read layered, the editor's file written byte-exact (B1 model, B4 window) | A/B1/B4 | done | `b1_buffing.rs` :: `the_editor_writes_the_shipped…`, `a_profile_file_parses…`, `the_data_root_overrides…`; `b4_profiles.rs` :: `a_new_profile_is_built…` |
 | 6.7 | `stats.json` | A | done | `files.rs` :: `stats_json…` |
 | 6.8 | Player files | A | done | `files.rs` :: `player_files…` |
 | 6.9 | Text logs: debug, gifts, messages, exceptions | A | done | `fsm.rs` :: `change_state_is_logged…`; `commands.rs` :: `messages_and_gifts…` |
@@ -76,6 +76,6 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 
 | § | Behaviour | Slice | Status | Test |
 |---|---|---|---|---|
-| 7.1 | Main window | B4 | stub | — |
-| 7.2 | Buff profile manager | B4 | stub | — |
-| 7.3 | Stats window | B4 | stub | — |
+| 7.1 | Main window: every tab and sub-tab, checkboxes and text boxes two-way bound (commit on leaving the box; a bad number stays, the sticky distance reverts), sliders, equipment and infinites lists (unknown ids dropped with the original's echoes), portal gems (checks in order), Nav sticky point, announcements, Messages/Gifts logs with the confirm popup, Lost Items (B3's rows), low component boxes; the craft box following the portal setting (original's binding); link and Open log file copy to the clipboard and echo (plan decision) | B4 | done | `b4_main.rs` (all) |
+| 7.2 | Buff profile manager: buff and bot modes, dropdown, add new, aliases, both lists with icons, `> ` selection, `>>>`/`<<<`, arrows, filters, save (over B1's `buffs::editor`) | B4 | done | `b4_profiles.rs` (all) |
+| 7.3 | Stats window: Session/Global/Character tabs, nine blocks, lists keeping their row order until the tab or character changes, header/row/tab echoes without prefix, 1 s redraw while shown and running, switch to a job's owner | B4 | done | `b4_stats.rs` (all) |

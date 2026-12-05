@@ -13,15 +13,16 @@ use std::collections::BTreeMap;
 use openac_plugin::ui::{ActionValue, Panel, PanelSpec, TypedBindingKind as K};
 
 use super::{
-    Hooks, LostItemRow, MAIN_REDRAW_MS, Request, UiPort, bind_all, parse_double, parse_int, row_of,
-    set, set_tabs, tab_bindings, tab_of, text_of, with_cx,
+    MAIN_REDRAW_MS, Request, UiPort, bind_all, parse_double, parse_int, row_of, set, set_tabs,
+    tab_bindings, tab_of, text_of, with_cx,
 };
 use crate::bot::{Ctx, DoThingsBot};
+use crate::buffs::{self, ProfileKind};
 use crate::components::TRACKED;
 use crate::config::{Setting, Values};
 use crate::game::{LongKey, to_sdk_id};
 use crate::util;
-use crate::{buffs, gifts};
+use crate::{gifts, lost_items};
 
 /// The main window's markup.
 pub const MARKUP: &str = include_str!("../../markup/main.xml");
@@ -79,11 +80,10 @@ pub const VALID_INFINITES: [&str; 13] = [
 /// The portal gem list's delete icon (4600).
 pub const DELETE_ICON: u32 = 0x0600_0000 + 4600;
 
-/// A short icon id as a full one.
+/// A full icon id (`0x06xxxxxx`) from a short one (a full one is kept).
 #[must_use]
-#[allow(clippy::cast_sign_loss)]
 pub fn full_icon(icon: i32) -> u32 {
-    0x0600_0000u32.wrapping_add(icon as u32)
+    crate::buffs::editor::full_icon(icon)
 }
 
 // ---- The settings the controls are bound to. ----
@@ -430,6 +430,7 @@ pub struct MainWindow {
     gifts: Vec<(String, String, String)>,
     dirty: bool,
     shown_revision: Option<u64>,
+    shown_lost_items: u64,
     last_redraw: Option<i64>,
 }
 
@@ -456,6 +457,7 @@ impl MainWindow {
             gifts: Vec::new(),
             dirty: true,
             shown_revision: None,
+            shown_lost_items: 0,
             last_redraw: None,
         }
     }
@@ -479,7 +481,7 @@ impl MainWindow {
     }
 
     /// The pages as `new MainView()` built them at login.
-    pub fn login(&mut self, port: &mut dyn UiPort, bot: &mut DoThingsBot, hooks: &Hooks) {
+    pub fn login(&mut self, port: &mut dyn UiPort, bot: &mut DoThingsBot) {
         self.tab = 0;
         self.equipment_tab = 0;
         self.bot_tab = 0;
@@ -515,7 +517,7 @@ impl MainWindow {
         bot.shared.ui.gifts_changed = false;
         bot.shared.ui.messages_changed = false;
         self.dirty = true;
-        self.refresh(port, bot, hooks);
+        self.refresh(port, bot);
     }
 
     fn remember_lists(&mut self, bot: &DoThingsBot) {
@@ -569,16 +571,17 @@ impl MainWindow {
 
     /// A few times a second: redraws while shown, when something changed
     /// and once a second (names of items, the lost items).
-    pub fn poll(&mut self, port: &mut dyn UiPort, bot: &mut DoThingsBot, hooks: &Hooks, now: i64) {
+    pub fn poll(&mut self, port: &mut dyn UiPort, bot: &mut DoThingsBot, now: i64) {
         if !port.is_visible(&self.panel) {
             self.dirty = true;
             return;
         }
         let due = self.dirty
             || self.shown_revision != Some(bot.shared.config.revision)
+            || self.shown_lost_items != bot.shared.lost_items.revision
             || self.last_redraw.is_none_or(|t| now - t >= MAIN_REDRAW_MS);
         if due {
-            self.refresh(port, bot, hooks);
+            self.refresh(port, bot);
         }
     }
 
@@ -587,14 +590,13 @@ impl MainWindow {
         &mut self,
         port: &mut dyn UiPort,
         bot: &mut DoThingsBot,
-        hooks: &Hooks,
         handler: &str,
         value: &ActionValue,
     ) -> Request {
-        let request = self.handle(port, bot, hooks, handler, value);
+        let request = self.handle(port, bot, handler, value);
         // What the action changed is seen now, not on the next tick.
         self.watch(port, bot);
-        self.refresh(port, bot, hooks);
+        self.refresh(port, bot);
         request
     }
 
@@ -603,7 +605,6 @@ impl MainWindow {
         &mut self,
         port: &mut dyn UiPort,
         bot: &mut DoThingsBot,
-        hooks: &Hooks,
         handler: &str,
         value: &ActionValue,
     ) -> Request {
@@ -695,9 +696,9 @@ impl MainWindow {
                     });
                 }
             }
-            "ReloadProfiles" => with_cx(port, bot, buffs::load_profiles),
-            "ManageBuffProfiles" => return Request::EditProfiles(super::profiles::Mode::Buff),
-            "ManageBotProfiles" => return Request::EditProfiles(super::profiles::Mode::Bot),
+            "ReloadProfiles" => with_cx(port, bot, buffs::reload_profiles),
+            "ManageBuffProfiles" => return Request::EditProfiles(ProfileKind::Buff),
+            "ManageBotProfiles" => return Request::EditProfiles(ProfileKind::Bot),
             "RemoveGem" => {
                 if let Some(row) = row {
                     with_cx(port, bot, |cx| remove_gem(cx, row));
@@ -764,7 +765,7 @@ impl MainWindow {
                     });
                 }
             }
-            "ScanLostItems" => with_cx(port, bot, hooks.scan_lost_items),
+            "ScanLostItems" => with_cx(port, bot, lost_items::scan_all),
             // The rows' own clicks did nothing in the original.
             _ => {}
         }
@@ -790,7 +791,7 @@ impl MainWindow {
             set(cx, write, on);
             match name {
                 // The single-family profiles come and go with it.
-                "SingleBuffs" => buffs::load_profiles(cx),
+                "SingleBuffs" => buffs::reload_profiles(cx),
                 "EnableNav" => {
                     let b = &cx.bot.config.v.bot;
                     if *b.enable_sticky_spot.get()
@@ -882,7 +883,7 @@ impl MainWindow {
     }
 
     /// Pushes every page's values; the panel sends only what changed.
-    pub fn refresh(&mut self, port: &mut dyn UiPort, bot: &mut DoThingsBot, hooks: &Hooks) {
+    pub fn refresh(&mut self, port: &mut dyn UiPort, bot: &mut DoThingsBot) {
         let now = port.game().now_ms();
         set_tabs(&mut self.panel, "Tab", &MAIN_TABS, self.tab);
         set_tabs(&mut self.panel, "Eq", &EQUIPMENT_TABS, self.equipment_tab);
@@ -982,16 +983,14 @@ impl MainWindow {
             lines.iter().map(|l| l.2.clone()).collect::<Vec<_>>(),
         );
         self.panel.set("LogSelected", -1);
-        let lost: Vec<LostItemRow> = (hooks.lost_item_rows)(&bot.shared);
+        let lost = &bot.shared.lost_items.rows;
         self.panel.set(
             "LostOwners",
-            lost.iter().map(|r| r.owner.clone()).collect::<Vec<_>>(),
+            lost.iter().map(|r| r.player.clone()).collect::<Vec<_>>(),
         );
         self.panel.set(
             "LostIcons",
-            lost.iter()
-                .map(|r| to_sdk_id(r.object_id))
-                .collect::<Vec<_>>(),
+            lost.iter().map(|r| full_icon(r.icon)).collect::<Vec<_>>(),
         );
         self.panel.set(
             "LostNames",
@@ -1001,6 +1000,7 @@ impl MainWindow {
         port.flush(&mut self.panel);
         self.dirty = false;
         self.shown_revision = Some(bot.shared.config.revision);
+        self.shown_lost_items = bot.shared.lost_items.revision;
         self.last_redraw = Some(now);
     }
 

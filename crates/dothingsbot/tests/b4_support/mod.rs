@@ -91,7 +91,7 @@ impl Harness {
         let bot = common::logged_in(&mut game);
         let mut host = FakeHost::new("openac.dothingsbot");
         let windows = host
-            .with_host(|h| Windows::open(h))
+            .with_host(Windows::open)
             .expect("the windows registered");
         let mut harness = Self {
             port: Port { game, host },

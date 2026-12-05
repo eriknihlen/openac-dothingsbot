@@ -5,14 +5,13 @@
 mod b4_support;
 mod common;
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-
 use ac_plugin_ui::ActionValue as Av;
 use b4_support::{Harness, Win, item};
 use dothingsbot::bot::Shared;
 use dothingsbot::game::{LongKey, Position};
+use dothingsbot::lost_items::LostItemRow;
+use dothingsbot::window::main::bindings;
 use dothingsbot::window::main::{self as main_window, DELETE_ICON, MAIN_TABS};
-use dothingsbot::window::{LostItemRow, main::bindings};
 use openac_plugin::ui::{TypedBindingKind, TypedValue};
 
 #[test]
@@ -546,35 +545,36 @@ fn the_low_component_boxes_check_their_numbers() {
     assert!(*h.bot.shared.config.v.bot.enable_reset_command.get());
 }
 
-static SCANS: AtomicUsize = AtomicUsize::new(0);
-
 #[test]
 fn the_lost_items_page_shows_the_scans_rows_and_starts_a_scan() {
-    let mut h = Harness::with(equipped(), |w| {
-        w.hooks.scan_lost_items = |_| {
-            SCANS.fetch_add(1, Ordering::SeqCst);
-        };
-        w.hooks.lost_item_rows = |_: &Shared| {
-            vec![LostItemRow {
-                owner: "Horan".into(),
-                object_id: SWORD,
-                name: "Sword".into(),
-            }]
-        };
-    });
+    let mut h = Harness::new(equipped());
     h.click("ShowTabLogs");
     h.click("ShowLogLostItems");
+    assert!(h.texts("LostOwners").is_empty());
+    // A scan's rows show when it finds them.
+    let s = &mut h.bot.shared.lost_items;
+    s.rows.push(LostItemRow {
+        player: "Horan".into(),
+        icon: 0x0600_1234,
+        name: "Sword".into(),
+    });
+    s.revision += 1;
+    h.run(300);
     assert_eq!(h.texts("LostOwners"), ["Horan"]);
     assert_eq!(h.texts("LostNames"), ["Sword"]);
-    assert_eq!(
-        h.uints_of(Win::Main, "LostIcons"),
-        [dothingsbot::game::to_sdk_id(SWORD)]
-    );
-    let before = SCANS.load(Ordering::SeqCst);
+    assert_eq!(h.uints_of(Win::Main, "LostIcons"), [0x0600_1234]);
+    // The button scans every player file.
+    h.port
+        .game
+        .data
+        .insert("Coldeve/Bot/users/Horan.json".into(), b"{}".to_vec());
     h.click("ScanLostItems");
-    assert_eq!(SCANS.load(Ordering::SeqCst), before + 1);
+    assert!(h.texts("LostOwners").is_empty());
+    assert_eq!(
+        h.echoes(),
+        ["Scanning 1 player data files for lost items, this will take about 0s"]
+    );
 }
-
 #[test]
 fn the_profile_buttons_open_the_manager_in_their_mode() {
     let mut h = Harness::new(|_| {});
