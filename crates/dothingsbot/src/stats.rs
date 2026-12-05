@@ -411,10 +411,16 @@ pub fn save_global(cx: &mut Ctx<'_>) {
 /// `Stats.GetItemBundle(player)`: the current job's bundle when the player
 /// owns it, else a bundle freshly loaded from disk.
 pub fn item_bundle(cx: &mut Ctx<'_>, player: &str) -> BundleRef {
-    if let Some(current) = cx.bot.current_bundle.clone()
-        && current.try_borrow().is_ok_and(|b| b.owner() == player)
-    {
-        return current;
+    if let Some(current) = cx.bot.current_bundle.clone() {
+        // A borrow held across a stats call is a bug in the caller: it would
+        // silently fall back to a stale copy from disk below.
+        debug_assert!(
+            current.try_borrow().is_ok(),
+            "the current job's bundle is borrowed during a stats call"
+        );
+        if current.try_borrow().is_ok_and(|b| b.owner() == player) {
+            return current;
+        }
     }
     ItemBundle::for_player(cx, player).into_ref()
 }

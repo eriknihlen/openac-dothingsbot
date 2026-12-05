@@ -62,6 +62,9 @@ server ids, valid on the same server.
   are read with `.` or `,` and written with the separator the file already
   uses (`.` for a new file).
 - The debug log is written in batches every two seconds.
+- After logging out to character selection and back in, the original
+  handled every tell twice (it subscribed to chat again on each login);
+  the port handles each tell once.
 
 ## Known issues inherited from DoThingsBot
 
