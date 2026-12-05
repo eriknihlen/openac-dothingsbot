@@ -1,11 +1,9 @@
-//! Slice B3: `BotTrading_TradeCancelledState` (§3.4).
-//!
-//! Stub: its name, its constructor and an empty body, already wired into
-//! the transitions; slice B3 fills the body.
+//! `BotTrading_TradeCancelledState` (§3.4): ends the trade on entering; a
+//! marker the parent reacts to.
 
 use crate::bot::Ctx;
 use crate::bundle::BundleRef;
-use crate::fsm::State;
+use crate::fsm::{Machine, State};
 
 /// `BotTrading_TradeCancelledState`.
 #[derive(Debug)]
@@ -29,5 +27,9 @@ impl State for BotTradingTradeCancelledState {
 
     fn bundle(&self) -> Option<BundleRef> {
         Some(self.bundle.clone())
+    }
+
+    fn enter(&mut self, _machine: &mut Machine, cx: &mut Ctx<'_>) {
+        cx.game.trade_end();
     }
 }
