@@ -45,6 +45,7 @@ impl SettingsFile {
             decimal_comma: false,
         };
         file.reload(game, log);
+        util::set_decimal_comma(file.decimal_comma);
         file
     }
 
@@ -67,7 +68,10 @@ impl SettingsFile {
     pub fn reload(&mut self, game: &mut dyn Game, log: &mut Log) {
         match storage::read_text(game, Root::Data, &self.key) {
             Ok(Some(text)) => match Document::parse(&text) {
-                Ok(doc) => self.doc = doc,
+                Ok(doc) => {
+                    self.doc = doc;
+                    self.detect_decimal_separator();
+                }
                 Err(e) => {
                     log.exception(game, &e, "System.Xml", "XmlDocument.Load");
                     self.doc = self.empty_root();
@@ -84,6 +88,33 @@ impl SettingsFile {
                 self.doc = self.empty_root();
             }
         }
+    }
+
+    /// The machine culture's decimal separator, as the file shows it: the
+    /// first setting whose value is a decimal number (`1.4`, `-0,25`,
+    /// `1,5E-05`) decides; with none, the separator stays as it was (`.`
+    /// for a new file). It is the culture's for the whole bot
+    /// ([`util::set_decimal_comma`]).
+    fn detect_decimal_separator(&mut self) {
+        fn first(nodes: &[Node]) -> Option<bool> {
+            for node in nodes {
+                let Node::Element(e) = node else {
+                    continue;
+                };
+                if e.children.iter().any(|c| matches!(c, Node::Element(_))) {
+                    if let Some(comma) = first(&e.children) {
+                        return Some(comma);
+                    }
+                } else if let Some(comma) = decimal_separator_of(e.inner_text().trim()) {
+                    return Some(comma);
+                }
+            }
+            None
+        }
+        if let Some(comma) = first(&self.doc.children) {
+            self.decimal_comma = comma;
+        }
+        util::set_decimal_comma(self.decimal_comma);
     }
 
     /// `SaveXmlDocument`: written through `config.xml.new`.
@@ -447,4 +478,21 @@ pub fn double_text(value: f64, comma: bool) -> String {
 #[must_use]
 pub fn bool_text(value: bool) -> String {
     if value { "True" } else { "False" }.to_owned()
+}
+
+/// Whether a value is a decimal number written with a comma (`Some(true)`)
+/// or a point (`Some(false)`): an optional sign, digits, the separator,
+/// digits, an optional exponent; `None` for anything else.
+fn decimal_separator_of(text: &str) -> Option<bool> {
+    let t = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let mantissa = t.split(['E', 'e']).next().unwrap_or(t);
+    let exponent = &t[mantissa.len()..];
+    let sep = mantissa.find(['.', ','])?;
+    let (whole, fraction) = (&mantissa[..sep], &mantissa[sep + 1..]);
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let exponent_ok = exponent.is_empty() || {
+        let e = &exponent[1..];
+        digits(e.strip_prefix(['-', '+']).unwrap_or(e))
+    };
+    (digits(whole) && digits(fraction) && exponent_ok).then(|| mantissa.as_bytes()[sep] == b',')
 }

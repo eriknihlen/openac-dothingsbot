@@ -186,14 +186,7 @@ impl SettingValue for f64 {
         default: &Self,
         help: &str,
     ) -> Self {
-        // A file written under a comma culture keeps its commas.
-        if let Some(text) = file.scalar_text(path)
-            && text.contains(',')
-            && !text.contains('.')
-            && settings_file::parse_double(&text).is_ok()
-        {
-            file.decimal_comma = true;
-        }
+        // Written with the culture's separator, as the file shows it.
         let comma = file.decimal_comma;
         file.get_scalar(
             game,

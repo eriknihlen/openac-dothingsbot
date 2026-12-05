@@ -124,10 +124,66 @@ impl<K: PartialEq> OrderedMap<K, i32> {
 // .NET text of numbers and times.
 // ---------------------------------------------------------------------
 
+thread_local! {
+    /// The machine culture's decimal separator is a comma (as `config.xml`
+    /// shows it, [`crate::settings_file::SettingsFile`]).
+    static DECIMAL_COMMA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Sets the culture's decimal separator: a comma, or a point.
+pub fn set_decimal_comma(comma: bool) {
+    DECIMAL_COMMA.with(|c| c.set(comma));
+}
+
+/// The culture's decimal separator is a comma.
+#[must_use]
+pub fn decimal_comma() -> bool {
+    DECIMAL_COMMA.with(std::cell::Cell::get)
+}
+
+/// Number text written invariantly (`.` decimal point), as the culture
+/// writes it.
+#[must_use]
+pub fn in_culture(text: String) -> String {
+    if decimal_comma() {
+        text.replace('.', ",")
+    } else {
+        text
+    }
+}
+
+/// `double.TryParse(text)` in the culture: float style with thousands
+/// separators; with a decimal comma, `.` is the thousands separator.
+#[must_use]
+pub fn parse_double_in_culture(text: &str) -> Option<f64> {
+    let invariant: String = if decimal_comma() {
+        text.chars()
+            .map(|c| match c {
+                '.' => ',',
+                ',' => '.',
+                c => c,
+            })
+            .collect()
+    } else {
+        text.to_owned()
+    };
+    number::parse_f64(
+        &invariant,
+        number::NumberStyles::FLOAT.union(number::NumberStyles::ALLOW_THOUSANDS),
+    )
+}
+
 /// .NET Framework `double.ToString()` (`"G"`, fifteen significant digits),
-/// as `string.Format("{0}", d)` prints a double; invariant culture.
+/// as `string.Format("{0}", d)` prints a double, in the culture
+/// ([`decimal_comma`]).
 #[must_use]
 pub fn double_g(value: f64) -> String {
+    in_culture(double_g_invariant(value))
+}
+
+/// `double.ToString(CultureInfo.InvariantCulture)`.
+#[must_use]
+pub fn double_g_invariant(value: f64) -> String {
     let value = if value == 0.0 { 0.0 } else { value };
     number::format_f64(value, "G15").unwrap_or_else(|_| number::to_string_f64(value))
 }

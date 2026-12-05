@@ -604,3 +604,69 @@ fn a_closed_window_is_redrawn_when_it_opens() {
     h.run(300);
     assert!(h.flag("PortalBotEnabled"));
 }
+
+/// The comma golden `config.xml` whose only decimal is the sticky spot's
+/// north/south (any decimal value shows the machine's separator).
+fn comma_config() -> Vec<u8> {
+    common::golden_text("config_comma_fresh.xml")
+        .replace(
+            "<RecompVendorSellRate>1,4</RecompVendorSellRate>",
+            "<RecompVendorSellRate>2</RecompVendorSellRate>",
+        )
+        .replace(
+            "<StickySpotNS>0</StickySpotNS>",
+            "<StickySpotNS>-12,5</StickySpotNS>",
+        )
+        .into_bytes()
+}
+
+#[test]
+fn a_decimal_comma_culture_reads_the_nav_box_and_echoes_with_commas() {
+    let mut h = Harness::new(|g| {
+        g.data
+            .insert("Coldeve/Bot/config.xml".to_owned(), comma_config());
+    });
+    h.click("ShowTabNav");
+    h.echoes();
+    // `.` groups thousands, `,` is the decimal separator.
+    h.type_and_leave("StickyMaxDistance", "1.234,5");
+    assert!((h.bot.shared.config.v.bot.sticky_spot_max_distance.get() - 1234.5).abs() < 1e-9);
+    assert!(
+        h.echoes()
+            .contains(&"Config/Bot/StickySpotMaxDistance = 1234,5".to_owned())
+    );
+    assert!(
+        h.saved_config()
+            .contains("<StickySpotMaxDistance>1234,5</StickySpotMaxDistance>")
+    );
+    // The box shows the value invariantly; read back in the culture, its
+    // `.` is a thousands separator (the original's quirk).
+    assert_eq!(h.text("StickyMaxDistance"), "1234.5");
+    h.type_and_leave("StickyMaxDistance", "2.5");
+    assert!((h.bot.shared.config.v.bot.sticky_spot_max_distance.get() - 25.0).abs() < 1e-9);
+}
+
+#[test]
+fn with_no_decimal_in_config_xml_the_separator_is_a_point() {
+    let mut h = Harness::new(|g| {
+        let text = common::golden_text("config_comma_fresh.xml").replace(
+            "<RecompVendorSellRate>1,4</RecompVendorSellRate>",
+            "<RecompVendorSellRate>2</RecompVendorSellRate>",
+        );
+        g.data
+            .insert("Coldeve/Bot/config.xml".to_owned(), text.into_bytes());
+    });
+    h.click("ShowTabNav");
+    h.echoes();
+    h.type_and_leave("StickyMaxDistance", "2,5");
+    assert!((h.bot.shared.config.v.bot.sticky_spot_max_distance.get() - 25.0).abs() < 1e-9);
+    h.type_and_leave("StickyMaxDistance", "2.5");
+    assert!(
+        h.echoes()
+            .contains(&"Config/Bot/StickySpotMaxDistance = 2.5".to_owned())
+    );
+    assert!(
+        h.saved_config()
+            .contains("<StickySpotMaxDistance>2.5</StickySpotMaxDistance>")
+    );
+}

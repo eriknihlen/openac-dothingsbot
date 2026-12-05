@@ -21,7 +21,7 @@ pub mod stats;
 
 use openac_plugin::Host;
 use openac_plugin::ui::{ActionValue, Panel, PanelSpec, TypedBindingKind, UiEvent};
-use openac_plugin_compat::number::{NumberStyles, parse_f64, parse_i32};
+use openac_plugin_compat::number::{NumberStyles, parse_i32};
 
 use crate::bot::{Ctx, DoThingsBot, Shared};
 use crate::config::{Setting, SettingValue, Values};
@@ -270,13 +270,11 @@ pub fn parse_int(text: &str) -> Option<i32> {
     parse_i32(text, NumberStyles::INTEGER)
 }
 
-/// `double.TryParse(text)` (float style with thousands separators).
+/// `double.TryParse(text)` in the machine's culture (float style with
+/// thousands separators; with a decimal comma, `.` groups thousands).
 #[must_use]
 pub fn parse_double(text: &str) -> Option<f64> {
-    parse_f64(
-        text,
-        NumberStyles::FLOAT.union(NumberStyles::ALLOW_THOUSANDS),
-    )
+    crate::util::parse_double_in_culture(text)
 }
 
 /// A handler's text argument.

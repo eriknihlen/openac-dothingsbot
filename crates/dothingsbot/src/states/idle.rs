@@ -75,7 +75,8 @@ impl State for BotIdleState {
                 && f64::from(distance) > max
                 && distance < 100.0
             {
-                let shown = number::format_f32(distance, "G7").unwrap_or_default();
+                let shown =
+                    util::in_culture(number::format_f32(distance, "G7").unwrap_or_default());
                 cx.echo(&format!(
                     "Bot has wandered {shown} (max {}). Switching to BotStickyState",
                     util::double_g(max)

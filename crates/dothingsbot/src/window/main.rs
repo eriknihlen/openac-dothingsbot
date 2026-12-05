@@ -211,7 +211,8 @@ impl Bound {
         match self {
             Self::Int(read, _) => read(v).get().to_string(),
             Self::Text(read, _) => read(v).get().clone(),
-            Self::Double(read, _) => util::double_g(*read(v).get()),
+            // Shown invariantly, read back in the culture (as the original).
+            Self::Double(read, _) => util::double_g_invariant(*read(v).get()),
         }
     }
 }

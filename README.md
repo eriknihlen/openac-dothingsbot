@@ -62,9 +62,18 @@ server ids, valid on the same server.
 - Paused jobs are resumed in folder order (plugin storage gives no file
   times; the original took the newest first).
 - `about` reports this port's version.
-- Log timestamps always use `/` as the date separator; `config.xml` decimals
-  are read with `.` or `,` and written with the separator the file already
-  uses (`.` for a new file).
+- Log timestamps always use `/` as the date separator.
+- The decimal separator, which the original took from the machine's
+  culture, is taken from `config.xml`: the first setting whose value is a
+  decimal number (`1.4` or `1,4`) decides. It is used to write decimals
+  into the file, to read the decimal box on the Nav page (with `,` as the
+  separator, `.` groups thousands, as .NET read it) and for decimals in
+  echoes, tells and the windows. While `config.xml` holds no decimal
+  number (no file yet at the first login, or a file whose decimal settings
+  are all whole numbers) the separator is `.`; a new file is written with
+  `RecompVendorSellRate` `1.4`, so a new installation keeps `.` also on a
+  machine whose culture uses `,`, until that value is edited to `1,4`.
+  Decimals in `config.xml` are read with either separator.
 - The debug log is written in batches every two seconds.
 - After logging out to character selection and back in, the original
   handled every tell twice (it subscribed to chat again on each login);
@@ -153,6 +162,9 @@ Kept on purpose (a fix would be a separate change):
     customer that their trade was cancelled.
 40. After 180 seconds the tinkering step stops being run, so the bot stays
     in it until someone says `cancel`.
+41. With `,` as the decimal separator, the Nav page's distance box shows its
+    value with `.` but reads it back with `,`, so leaving the box holding
+    `1.5` sets 15.
 
 ## Building
 
