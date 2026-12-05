@@ -271,7 +271,7 @@ impl Game for FakeGame {
     }
 
     fn spell_by_name(&mut self, name: &str) -> Option<Spell> {
-        self.spells.iter().find(|s| s.name == name).cloned()
+        super::decal_spell_by_name(&self.spells, name).cloned()
     }
 
     fn all_spells(&mut self) -> Vec<Spell> {

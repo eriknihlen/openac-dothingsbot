@@ -334,6 +334,17 @@ pub struct Position {
     pub local: (f32, f32),
 }
 
+/// Decal's `SpellTable.GetByName`: the table kept in id order, the first
+/// spell whose name equals `name` ignoring case.
+#[must_use]
+pub fn decal_spell_by_name<'a>(table: &'a [Spell], name: &str) -> Option<&'a Spell> {
+    let wanted = name.to_lowercase();
+    table
+        .iter()
+        .filter(|s| s.name.to_lowercase() == wanted)
+        .min_by_key(|s| s.id)
+}
+
 /// The latest walk the client planned (the SDK's go-to report, the parts
 /// the bot reads).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -553,7 +564,8 @@ pub trait Game {
     fn enchantments(&mut self) -> Vec<Enchantment>;
     /// A spell by id.
     fn spell(&mut self, id: i32) -> Option<Spell>;
-    /// A spell by exact name.
+    /// A spell by name, as Decal's `SpellTable.GetByName` found it
+    /// ([`decal_spell_by_name`]).
     fn spell_by_name(&mut self, name: &str) -> Option<Spell>;
     /// The whole spell table.
     fn all_spells(&mut self) -> Vec<Spell>;
@@ -1162,10 +1174,15 @@ impl Game for HostGame<'_, '_> {
     }
 
     fn spell_by_name(&mut self, name: &str) -> Option<Spell> {
-        self.host
-            .find_spell(name, false)
-            .filter(|s| s.name == name)
-            .map(spell_of)
+        if SPELL_TABLE.with(|c| c.borrow().is_none()) {
+            let _ = self.all_spells();
+        }
+        SPELL_TABLE.with(|c| {
+            c.borrow()
+                .as_deref()
+                .and_then(|table| decal_spell_by_name(table, name))
+                .cloned()
+        })
     }
 
     fn all_spells(&mut self) -> Vec<Spell> {

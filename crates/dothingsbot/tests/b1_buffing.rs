@@ -793,3 +793,25 @@ fn a_treestats_page_of_the_wrong_shape_is_no_profile() {
         Some(&f::AURA_OF_SPIRIT_DRINKER)
     );
 }
+
+#[test]
+fn spells_are_found_by_name_as_decals_spell_table_found_them() {
+    // Ignoring case, the lowest id first (the table is kept in id order).
+    let mut game = common::game();
+    let spell = |id: i32, name: &str| dothingsbot::game::Spell {
+        id,
+        name: name.to_owned(),
+        ..dothingsbot::game::Spell::default()
+    };
+    game.spells = vec![
+        spell(900, "Twin Name"),
+        spell(7, "Strength Other VII"),
+        spell(300, "twin name"),
+    ];
+    with_cx(&mut game, |cx| {
+        assert_eq!(spells::id_from_name(cx, Some("strength other vii")), 7);
+        assert_eq!(spells::id_from_name(cx, Some("TWIN NAME")), 300);
+        assert_eq!(spells::id_from_name(cx, Some("Twin Name")), 300);
+        assert_eq!(spells::id_from_name(cx, Some("Strength Other")), 0);
+    });
+}
