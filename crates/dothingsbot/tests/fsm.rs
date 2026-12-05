@@ -219,3 +219,53 @@ fn change_state_is_logged_with_the_parent_prefix() {
         "{text}"
     );
 }
+
+/// A state that owns a job and looks it up through the machine while it runs.
+struct Owner {
+    bundle: dothingsbot::bundle::BundleRef,
+    seen: Rc<RefCell<Vec<bool>>>,
+}
+
+impl State for Owner {
+    fn name(&self) -> &'static str {
+        "Owner"
+    }
+    fn bundle(&self) -> Option<dothingsbot::bundle::BundleRef> {
+        Some(self.bundle.clone())
+    }
+    fn enter(&mut self, machine: &mut Machine, _cx: &mut Ctx<'_>) {
+        let same = machine
+            .current_bundle()
+            .is_some_and(|b| Rc::ptr_eq(&b, &self.bundle));
+        self.seen.borrow_mut().push(same);
+    }
+    fn exit(&mut self, _machine: &mut Machine, _cx: &mut Ctx<'_>) {}
+    fn think(&mut self, machine: &mut Machine, _cx: &mut Ctx<'_>) {
+        let same = machine
+            .current_bundle()
+            .is_some_and(|b| Rc::ptr_eq(&b, &self.bundle));
+        self.seen.borrow_mut().push(same);
+    }
+    fn on_event(&mut self, _machine: &mut Machine, _cx: &mut Ctx<'_>, _event: &BotEvent) {}
+}
+
+/// `machine.CurrentState.GetItemBundle()` from inside the current state's
+/// own Enter and Think (as `BotBuffState.Enter` does) finds its job.
+#[test]
+fn a_running_state_finds_its_own_job_through_the_machine() {
+    let (mut game, mut bot, mut machine, _log) = setup();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let bundle = dothingsbot::bundle::ItemBundle::new().into_ref();
+    bot.with(&mut game, |_, cx| {
+        machine.change_state(
+            cx,
+            Box::new(Owner {
+                bundle: bundle.clone(),
+                seen: seen.clone(),
+            }),
+        );
+    });
+    step(&mut bot, &mut game, &mut machine);
+    step(&mut bot, &mut game, &mut machine);
+    assert_eq!(*seen.borrow(), vec![true, true]);
+}

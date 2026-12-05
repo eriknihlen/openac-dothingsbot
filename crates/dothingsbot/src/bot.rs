@@ -263,6 +263,10 @@ impl DoThingsBot {
         let Some(me) = game.character() else {
             return;
         };
+        // The files live under the server's name: wait until the client knows it.
+        if me.server.trim().is_empty() {
+            return;
+        }
         let now = game.now_ms();
         let paths = Paths::new(&me.server, &me.name);
         self.shared.me = me;
