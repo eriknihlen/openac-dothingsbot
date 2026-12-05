@@ -7,6 +7,11 @@
 //! the child to cancel, but from then on it returns before ticking the
 //! child, so the child never gets there and the bot stays in this state
 //! until someone says `cancel`.
+//!
+//! When it exits the original only stopped the child machine: a child state
+//! that listened (buff-item chat, the craft question, `go`/`cancel`, the
+//! result line) kept listening. The port hands such a child to
+//! [`crate::bot::Shared::orphaned_machines`], as the trading state does.
 
 use crate::bot::Ctx;
 use crate::bundle::{BundleRef, CraftMode};
@@ -16,6 +21,22 @@ use crate::states::finish::BotFinishState;
 use crate::states::tinkering_cancelled::BotTinkeringCancelledState;
 use crate::states::tinkering_use_buff_items::BotTinkeringUseBuffItemsState;
 use crate::states::trading::BotTradingState;
+
+/// Hands the stopped child machine to the bot's orphans when its current
+/// state still listens (the original never unsubscribed it).
+pub fn orphan(cx: &mut Ctx<'_>, child: Machine) {
+    if child.current_name().is_some_and(|name| {
+        matches!(
+            name,
+            "BotTinkering_UseBuffItemsState"
+                | "BotTinkering_TrySuccessState"
+                | "BotTinkering_AwaitCommandState"
+                | "BotTinkering_ConfirmedState"
+        )
+    }) {
+        cx.bot.orphaned_machines.push(child);
+    }
+}
 
 /// `BotTinkeringState`.
 #[derive(Debug)]
@@ -74,9 +95,10 @@ impl State for BotTinkeringState {
         self.machine.start();
     }
 
-    fn exit(&mut self, _machine: &mut Machine, _cx: &mut Ctx<'_>) {
+    fn exit(&mut self, _machine: &mut Machine, cx: &mut Ctx<'_>) {
         self.is_running = false;
         self.machine.stop();
+        orphan(cx, std::mem::take(&mut self.machine));
     }
 
     fn on_event(&mut self, machine: &mut Machine, cx: &mut Ctx<'_>, event: &BotEvent) {
