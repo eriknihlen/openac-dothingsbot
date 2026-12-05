@@ -670,3 +670,22 @@ fn with_no_decimal_in_config_xml_the_separator_is_a_point() {
             .contains("<StickySpotMaxDistance>2.5</StickySpotMaxDistance>")
     );
 }
+
+#[test]
+fn a_log_with_lines_but_no_rows_shows_nothing_and_breaks_split_as_read_line_did() {
+    let mut h = Harness::new(|g| {
+        g.data.insert(
+            "Coldeve/Bot/messages.txt".into(),
+            b"broken line\r\nalso|broken\r\n".to_vec(),
+        );
+        g.data.insert(
+            "Coldeve/Bot/gifts.txt".into(),
+            b"t1|Horan|Pyreal\rt2|Horan|Taper\nnot|a|row|here".to_vec(),
+        );
+    });
+    h.click("ShowTabLogs");
+    // Lines, none of three parts: no rows, and no "No messages received".
+    assert!(h.texts("LogTexts").is_empty());
+    h.click("ShowLogGifts");
+    assert_eq!(h.texts("LogTexts"), ["Taper", "Pyreal"]);
+}

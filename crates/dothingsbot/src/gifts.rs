@@ -92,9 +92,21 @@ pub fn on_command(cx: &mut Ctx<'_>, e: &ChatCommand) {
     cx.bot.ui.messages_changed = true;
 }
 
-/// The lines of a log file, for the windows: `(time, player, text)` for
-/// each line of exactly three `|`-separated parts, newest first.
-pub fn read_log(cx: &mut Ctx<'_>, messages: bool) -> Vec<(String, String, String)> {
+/// A log file as its page lists it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LogRows {
+    /// `(time, player, text)` for each line of exactly three `|`-separated
+    /// parts, newest first.
+    pub rows: Vec<(String, String, String)>,
+    /// The file has no lines at all: the page shows its "No … received"
+    /// row (the original counted the raw lines, not the rows shown).
+    pub no_lines: bool,
+}
+
+/// The lines of a log file, for the windows, read as `StreamReader.ReadLine`
+/// splits them (at `\r\n`, `\r` or `\n`; no empty line after a final
+/// break).
+pub fn read_log(cx: &mut Ctx<'_>, messages: bool) -> LogRows {
     let paths = cx.paths();
     let key = if messages {
         paths.messages()
@@ -105,8 +117,9 @@ pub fn read_log(cx: &mut Ctx<'_>, messages: bool) -> Vec<(String, String, String
         .ok()
         .flatten()
         .unwrap_or_default();
-    let mut rows: Vec<(String, String, String)> = text
-        .lines()
+    let lines = read_lines(&text);
+    let mut rows: Vec<(String, String, String)> = lines
+        .iter()
         .filter_map(|line| {
             let parts: Vec<&str> = line.split('|').collect();
             (parts.len() == 3).then(|| {
@@ -119,5 +132,25 @@ pub fn read_log(cx: &mut Ctx<'_>, messages: bool) -> Vec<(String, String, String
         })
         .collect();
     rows.reverse();
-    rows
+    LogRows {
+        rows,
+        no_lines: lines.is_empty(),
+    }
+}
+
+/// `StreamReader.ReadLine` until it returns null.
+fn read_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut rest = text;
+    while !rest.is_empty() {
+        let end = rest.find(['\r', '\n']).unwrap_or(rest.len());
+        lines.push(&rest[..end]);
+        rest = &rest[end..];
+        rest = rest
+            .strip_prefix("\r\n")
+            .or_else(|| rest.strip_prefix('\r'))
+            .or_else(|| rest.strip_prefix('\n'))
+            .unwrap_or(rest);
+    }
+    lines
 }

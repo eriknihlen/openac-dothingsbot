@@ -427,8 +427,8 @@ pub struct MainWindow {
     /// The id lists last seen, for the unknown-item check on change.
     seen_lists: Vec<Vec<i32>>,
     seen_revision: Option<u64>,
-    messages: Vec<(String, String, String)>,
-    gifts: Vec<(String, String, String)>,
+    messages: gifts::LogRows,
+    gifts: gifts::LogRows,
     dirty: bool,
     shown_revision: Option<u64>,
     shown_lost_items: u64,
@@ -454,8 +454,8 @@ impl MainWindow {
             portals_enabled: false,
             seen_lists: vec![Vec::new(); INFINITES + 1],
             seen_revision: None,
-            messages: Vec::new(),
-            gifts: Vec::new(),
+            messages: gifts::LogRows::default(),
+            gifts: gifts::LogRows::default(),
             dirty: true,
             shown_revision: None,
             shown_lost_items: 0,
@@ -962,11 +962,11 @@ impl MainWindow {
             None => None,
         };
         let mut lines: Vec<(String, String, String)> = match log {
-            Some((rows, _)) => rows.clone(),
+            Some((log, _)) => log.rows.clone(),
             None => Vec::new(),
         };
-        if let Some((rows, empty)) = log
-            && rows.is_empty()
+        if let Some((log, empty)) = log
+            && log.no_lines
         {
             lines.push((String::new(), String::new(), empty.to_owned()));
         }
