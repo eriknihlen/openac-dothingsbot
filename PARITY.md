@@ -32,7 +32,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 | 3.4 | `BotFinishState` | A | done | `states.rs` :: `finish_saves_unpauses…` |
 | 3.4 | `BotCheckStolenItemsState` (dead code) | A | done | — |
 | 3.4 | `BotBuffingState`, `BotBuffing_EnsureBuffedState`, `BotBuffing_FinishedState`, `BotBuffState` | B1 | done | `b1_states.rs` (all) |
-| 3.4 | `BotTradingState` and its five children (180 s timeout, open with 3 tries + one more, identify, accept, invalid item restart, partner vs own reset, give back, 90/120/20 s timeouts; a stopped child keeps listening as an orphan; the bot's own accept raised from the trade's own-accepted flag) | B3 | done | `b3_trading.rs` (all) |
+| 3.4 | `BotTradingState` and its five children (180 s timeout, open with 3 tries + one more, identify, accept, invalid item restart, partner vs own reset, give back, 90/120/20 s timeouts; a stopped child keeps listening as an orphan; the bot's own accept raised from each own acceptance the host reports; the server's close reason logged) | B3 | done | `b3_trading.rs` (all) |
 | 3.4 | Tinkering (wrapper and six children; a stopped child stays subscribed, as the original), crafting, infinites states | B2 | done | `b2_tinkering.rs`, `b2_crafting.rs`, `b2_infinites.rs` (all) |
 | 3.4 | `BotSummonPortalState` | B3 | done (stamina/mana checks are B1's) | `b3_portals.rs` (all) |
 | 3.4 | `BotStickyState` | A | done (client walk) | `states.rs` :: `idle_turns_to_the_sticky_spot…`, `a_blocked_walk…` |

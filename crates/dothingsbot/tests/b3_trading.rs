@@ -10,9 +10,13 @@ use dothingsbot::bot::DoThingsBot;
 use dothingsbot::bundle::{BundleRef, CraftMode, ItemBundle};
 use dothingsbot::fsm::Machine;
 use dothingsbot::game::fake::{Action, FakeGame};
-use dothingsbot::game::{BotEvent, GameObject, LongKey, ObjectChange, ObjectClass};
+use dothingsbot::game::{
+    BotEvent, GameObject, HostGame, LongKey, ObjectChange, ObjectClass, to_sdk_id,
+};
 use dothingsbot::states::trading::BotTradingState;
 use dothingsbot::states::trading_finished::BotTradingFinishedState;
+use openac_plugin::Event;
+use openac_plugin::trade::TradeEvent;
 
 use common::{ME, game, pending, running, send_tell, tick};
 
@@ -770,11 +774,10 @@ fn the_bots_own_accept_reaches_an_orphaned_awaiting_state_which_then_stays_quiet
     tick(&mut bot, &mut game, 3);
     assert_eq!(bot.shared.orphaned_machines.len(), 1);
     // A later trade: the server echoes the bot's own acceptance (ACE sends
-    // AcceptTrade with the accepter's id to both players); the host only
-    // shows it as the trade's own-accepted flag.
+    // AcceptTrade with the accepter's id to both players); the host reports
+    // it as the own acceptance.
     game.trade.is_open = true;
-    game.trade.my_accepted = true;
-    tick(&mut bot, &mut game, 1);
+    own_accept(&mut bot, &mut game);
     // Decal raised AcceptTrade for it: the orphan counts the trade
     // accepted and ignores the completed trade's reset and close.
     let ends = count(&game, &Action::TradeEnd);
@@ -790,7 +793,7 @@ fn the_bots_own_accept_reaches_an_orphaned_awaiting_state_which_then_stays_quiet
 }
 
 #[test]
-fn the_bots_own_accept_is_raised_once_per_acceptance() {
+fn the_bots_own_accept_is_raised_for_each_acceptance_the_server_reports() {
     let (mut bot, mut game, _) = give_back(&[owned_vest()]);
     tick(&mut bot, &mut game, 10);
     bot.on_event(
@@ -800,20 +803,64 @@ fn the_bots_own_accept_is_raised_once_per_acceptance() {
             side: 1,
         },
     );
-    game.trade.my_accepted = true;
-    tick(&mut bot, &mut game, 3);
-    bot.on_event(&mut game, &BotEvent::TradeAccepted { target: BOB });
+    // Two acceptances of the bot's own in the same trade: Decal raised
+    // AcceptTrade for each.
+    own_accept(&mut bot, &mut game);
+    tick(&mut bot, &mut game, 1);
+    own_accept(&mut bot, &mut game);
+    tick(&mut bot, &mut game, 2);
+    host_event(
+        &mut bot,
+        &mut game,
+        &Event::Trade(TradeEvent::PartnerAccepted(to_sdk_id(BOB))),
+    );
     let log = debug_log(&mut bot, &mut game);
     assert_eq!(
         log.matches(&format!("Got AcceptTrade: {ME} me: {ME}"))
             .count(),
-        1
+        2
     );
     assert_eq!(
         log.matches(&format!("Got AcceptTrade: {BOB} me: {ME}"))
             .count(),
         1
     );
-    // Own accept ignored, the partner's answered.
+    // Own accepts ignored, the partner's answered.
     assert_eq!(count(&game, &Action::TradeAccept), 2);
+}
+
+/// What the host reports, through the plugin's own translation.
+fn host_event(bot: &mut DoThingsBot, game: &mut FakeGame, event: &Event) {
+    for e in HostGame::translate(event) {
+        bot.on_event(game, &e);
+    }
+}
+
+/// The server's echo of the bot's own acceptance.
+fn own_accept(bot: &mut DoThingsBot, game: &mut FakeGame) {
+    host_event(
+        bot,
+        game,
+        &Event::Trade(TradeEvent::OwnAccepted(to_sdk_id(ME))),
+    );
+}
+
+#[test]
+fn the_servers_close_reason_is_logged_with_the_trades_end() {
+    let (mut bot, mut game, _) = give_back(&[owned_vest()]);
+    tick(&mut bot, &mut game, 10);
+    host_event(
+        &mut bot,
+        &mut game,
+        &Event::Trade(TradeEvent::CloseReason(5)),
+    );
+    host_event(&mut bot, &mut game, &Event::Trade(TradeEvent::Closed));
+    let log = debug_log(&mut bot, &mut game);
+    assert!(log.contains("Got WorldFilter_EndTrade: 5"), "{log}");
+    // A close the server gave no reason for logs 0, not the last reason.
+    let (mut bot, mut game, _) = give_back(&[owned_vest()]);
+    tick(&mut bot, &mut game, 10);
+    host_event(&mut bot, &mut game, &Event::Trade(TradeEvent::Closed));
+    let log = debug_log(&mut bot, &mut game);
+    assert!(log.contains("Got WorldFilter_EndTrade: 0"), "{log}");
 }

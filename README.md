@@ -81,7 +81,6 @@ server ids, valid on the same server.
   `RecompVendorSellRate` `1.4`, so a new installation keeps `.` also on a
   machine whose culture uses `,`, until that value is edited to `1,4`.
   Decimals in `config.xml` are read with either separator.
-- The debug log is written in batches every two seconds.
 - After logging out to character selection and back in, the original
   handled every tell twice (it subscribed to chat again on each login);
   the port handles each tell once.

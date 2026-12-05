@@ -344,3 +344,56 @@ fn a_queued_job_whose_dispatch_throws_stays_at_the_head_and_is_retried() {
     );
     assert!(bot.machine.is_in_state("BotIdleState"));
 }
+
+#[test]
+fn logs_are_appended_once_per_file_per_tick() {
+    let mut game = game();
+    let gifts = "Coldeve/Bot/gifts.txt";
+    game.data
+        .insert(gifts.to_owned(), b"24/01/01 1:00|Al|Pyreal\r\n".to_vec());
+    let mut bot = running(&mut game);
+    game.appends.clear();
+    bot.with(&mut game, |_, cx| {
+        cx.echo("one");
+        cx.echo("two");
+        dothingsbot::util::write_gift_to_log(cx.game, &mut cx.bot.log, "Bob", "Taper");
+        cx.exception("Test", "boom");
+    });
+    tick(&mut bot, &mut game, 1);
+    // The gift is appended at once, the exception block too; the debug
+    // lines of the tick in one append.
+    let debug = game
+        .appends
+        .iter()
+        .filter(|k| k.contains("/logs/debug."))
+        .count();
+    assert_eq!(debug, 1);
+    assert_eq!(game.appends.iter().filter(|k| *k == gifts).count(), 1);
+    assert_eq!(
+        game.appends
+            .iter()
+            .filter(|k| k.ends_with("exceptions.txt"))
+            .count(),
+        1
+    );
+    let text = game.data_text(gifts).unwrap();
+    assert!(text.starts_with("24/01/01 1:00|Al|Pyreal\r\n"));
+    assert!(text.ends_with("|Bob|Taper\r\n"));
+    let debug_text = game
+        .data
+        .iter()
+        .find(|(k, _)| k.contains("/logs/debug."))
+        .map(|(_, v)| String::from_utf8_lossy(v).into_owned())
+        .unwrap();
+    assert!(debug_text.contains(" one\r\n") && debug_text.contains(" two\r\n"));
+    // The next tick's lines go out with that tick, not two seconds later.
+    bot.with(&mut game, |_, cx| cx.echo("three"));
+    tick(&mut bot, &mut game, 1);
+    let debug_text = game
+        .data
+        .iter()
+        .find(|(k, _)| k.contains("/logs/debug."))
+        .map(|(_, v)| String::from_utf8_lossy(v).into_owned())
+        .unwrap();
+    assert!(debug_text.contains(" three\r\n"));
+}

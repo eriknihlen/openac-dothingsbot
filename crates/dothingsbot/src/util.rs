@@ -6,9 +6,9 @@
 use openac_plugin_compat::datetime::DateTime;
 use openac_plugin_compat::number;
 
-use crate::game::{DoubleKey, Game, GameObject, LongKey, ObjectClass, ObjectId, Root};
+use crate::game::{DoubleKey, Game, GameObject, LongKey, ObjectClass, ObjectId};
 use crate::salvage;
-use crate::storage::{self, Paths};
+use crate::storage::Paths;
 
 /// The plugin's name, as DoThingsBot's `Globals.PluginName` (the prefix of
 /// every echo and the data folder's name).
@@ -26,9 +26,6 @@ pub const MAX_LOG_AGE_DAYS: i64 = 14;
 /// At most this many exceptions are logged per plugin load (after the
 /// 51st, nothing).
 pub const MAX_LOG_EXCEPTION: u32 = 50;
-
-/// How often buffered debug-log lines are written out, milliseconds.
-const DEBUG_FLUSH_MS: i64 = 2000;
 
 // ---------------------------------------------------------------------
 // An insertion-ordered map (a C# Dictionary that is only ever added to).
@@ -270,10 +267,6 @@ pub struct Log {
     paths: Option<Paths>,
     /// Lines not yet written: (file key, line with its line break).
     pending: Vec<(String, String)>,
-    /// The day file last written and its content, so a flush need not read
-    /// it again.
-    cache: Option<(String, Vec<u8>)>,
-    last_flush: i64,
     exception_count: u32,
 }
 
@@ -287,7 +280,6 @@ impl Log {
     /// Sets (or clears) the character folder.
     pub fn set_paths(&mut self, paths: Option<Paths>) {
         self.paths = paths;
-        self.cache = None;
     }
 
     /// The character folder, when logged in.
@@ -337,32 +329,22 @@ impl Log {
         self.pending.push((key, format!("{message}\r\n")));
     }
 
-    /// Writes buffered lines when [`DEBUG_FLUSH_MS`] has passed (or `force`).
-    pub fn flush(&mut self, game: &mut dyn Game, force: bool) {
-        if self.pending.is_empty() {
-            return;
-        }
-        let now = game.now_ms();
-        if !force && now - self.last_flush < DEBUG_FLUSH_MS {
-            return;
-        }
-        self.last_flush = now;
+    /// Appends the lines written since the last flush (the bot flushes after
+    /// every tick and event): one append per run of lines for the same
+    /// file, as `File.AppendAllText` added each line to the end.
+    pub fn flush(&mut self, game: &mut dyn Game) {
         let pending = std::mem::take(&mut self.pending);
         let mut index = 0;
         while index < pending.len() {
             let key = pending[index].0.clone();
-            let mut content = match self.cache.take() {
-                Some((k, c)) if k == key => c,
-                _ => storage::read_bytes(game, Root::Data, &key).unwrap_or_default(),
-            };
+            let mut bytes = Vec::new();
             while index < pending.len() && pending[index].0 == key {
-                content.extend_from_slice(pending[index].1.as_bytes());
+                bytes.extend_from_slice(pending[index].1.as_bytes());
                 index += 1;
             }
             // A log that cannot be written is dropped, as File.AppendAllText's
             // failure was swallowed by the caller's handler.
-            let _ = game.storage_write(&key, &content);
-            self.cache = Some((key, content));
+            let _ = game.storage_append(&key, &bytes);
         }
     }
 
@@ -387,9 +369,7 @@ impl Log {
             "{rule}\r\n{now}\r\nError: {message}\r\nSource: {source}\r\nStack: {stack}\r\n{rule}\r\n\r\n"
         );
         let key = paths.exceptions();
-        let mut content = storage::read_bytes(game, Root::Data, &key).unwrap_or_default();
-        content.extend_from_slice(block.as_bytes());
-        if game.storage_write(&key, &content).is_err() {
+        if game.storage_append(&key, block.as_bytes()).is_err() {
             return;
         }
         self.echo(game, &format!("Error: {message}"));
@@ -429,9 +409,7 @@ fn append_line(game: &mut dyn Game, log: &mut Log, messages: bool, player: &str,
         "{}|{player}|{text}\r\n",
         local_time_text(game.now_ms(), game.utc_offset_minutes(), "yy/MM/dd H:mm")
     );
-    let mut content = storage::read_bytes(game, Root::Data, &key).unwrap_or_default();
-    content.extend_from_slice(line.as_bytes());
-    if let Err(e) = game.storage_write(&key, &content) {
+    if let Err(e) = game.storage_append(&key, line.as_bytes()) {
         log.error(game, "File.AppendAllText", &e);
     }
 }

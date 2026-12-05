@@ -409,9 +409,6 @@ pub struct TradeInfo {
     pub partner_id: ObjectId,
     /// Who last reset (cleared) the trade since it opened, 0 for no one.
     pub last_reset_by: ObjectId,
-    /// The server has confirmed the character's own acceptance (the host
-    /// raises no event for it; Decal's `AcceptTrade` did).
-    pub my_accepted: bool,
 }
 
 /// Which storage tree a key is in.
@@ -473,7 +470,14 @@ pub enum BotEvent {
     },
     /// The trade closed (`EndTrade`).
     TradeEnded {
-        /// The reason code (logged only).
+        /// The server's reason code (`ReasonId`, logged only); 0 when the
+        /// server gave none.
+        reason: i32,
+    },
+    /// The server's reason for closing the trade, just before
+    /// [`BotEvent::TradeEnded`] (which carries it on).
+    TradeCloseReason {
+        /// The reason code.
         reason: i32,
     },
     /// An item was added to the trade (`AddTradeItem`).
@@ -675,6 +679,19 @@ pub trait Game {
     /// # Errors
     /// A bad key or the file system.
     fn storage_write(&mut self, key: &str, bytes: &[u8]) -> Result<(), String>;
+    /// Add bytes to the end of what is under a key in the data root,
+    /// creating the file (and its folders) when missing
+    /// (`File.AppendAllText`).
+    ///
+    /// # Errors
+    /// A bad key or the file system.
+    fn storage_append(&mut self, key: &str, bytes: &[u8]) -> Result<(), String>;
+    /// When the file under a key was last written, UTC milliseconds since
+    /// the Unix epoch (`LastWriteTimeUtc`); none when nothing is there.
+    ///
+    /// # Errors
+    /// A bad key or the file system.
+    fn storage_modified(&mut self, root: Root, key: &str) -> Result<Option<i64>, String>;
     /// The keys beneath a prefix (`""`: all), every depth, sorted ignoring
     /// case.
     ///
@@ -833,6 +850,15 @@ impl<'h, 'a> HostGame<'h, 'a> {
                     reason: *reason,
                 }],
                 TradeEvent::Completed => vec![BotEvent::TradeCompleted],
+                // Decal raised AcceptTrade for the character's own acceptance
+                // too, with its own id.
+                TradeEvent::OwnAccepted(id) => vec![BotEvent::TradeAccepted {
+                    target: to_decal_id(*id),
+                }],
+                #[allow(clippy::cast_possible_wrap)]
+                TradeEvent::CloseReason(reason) => vec![BotEvent::TradeCloseReason {
+                    reason: *reason as i32,
+                }],
             },
             Event::ObjectChanged(change) => {
                 let id = to_decal_id(change.object_id);
@@ -1276,7 +1302,6 @@ impl Game for HostGame<'_, '_> {
             is_open: t.is_open,
             partner_id: to_decal_id(t.partner_id),
             last_reset_by: to_decal_id(t.last_reset_by),
-            my_accepted: t.my_accepted,
         }
     }
 
@@ -1414,6 +1439,15 @@ impl Game for HostGame<'_, '_> {
     fn storage_write(&mut self, key: &str, bytes: &[u8]) -> Result<(), String> {
         self.host
             .storage_write(&place(Root::Data), key, bytes.to_vec())
+    }
+
+    fn storage_append(&mut self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        self.host
+            .storage_append(&place(Root::Data), key, bytes.to_vec())
+    }
+
+    fn storage_modified(&mut self, root: Root, key: &str) -> Result<Option<i64>, String> {
+        self.host.storage_modified(&place(root), key)
     }
 
     fn storage_list(&mut self, root: Root, prefix: &str) -> Result<Vec<String>, String> {

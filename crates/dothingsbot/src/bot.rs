@@ -81,9 +81,8 @@ pub struct Shared {
     /// state's `Exit`, so that state kept its event handlers until the
     /// plugin unloaded. They hear every event before the live machine.
     pub orphaned_machines: Vec<Machine>,
-    /// The character's own trade acceptance as last seen (see
-    /// [`DoThingsBot::hear_own_accept`]).
-    pub own_trade_accepted: bool,
+    /// The reason the server gave for closing the trade, until its end.
+    pub trade_close_reason: Option<i32>,
     last_dequeue: i64,
 }
 
@@ -114,7 +113,7 @@ impl Shared {
             last_combat_state_command: None,
             ui: UiRequests::default(),
             orphaned_machines: Vec::new(),
-            own_trade_accepted: false,
+            trade_close_reason: None,
             last_dequeue: now,
         }
     }
@@ -300,7 +299,7 @@ impl DoThingsBot {
             // `new DoThingsBot()`: a fresh machine, queue and job state.
             *machine = Machine::new();
             cx.bot.orphaned_machines.clear();
-            cx.bot.own_trade_accepted = false;
+            cx.bot.trade_close_reason = None;
             cx.bot.chat.on_login(cx.now);
             cx.bot.queue.clear();
             cx.bot.current_bundle = None;
@@ -315,7 +314,7 @@ impl DoThingsBot {
             }
             lost_items::on_login(cx);
         });
-        self.shared.log.flush(game, true);
+        self.shared.log.flush(game);
     }
 
     /// `PluginCore.CharacterFilter_Logoff`.
@@ -328,50 +327,43 @@ impl DoThingsBot {
             machine.stop();
             cx.debug("Logoff");
         });
-        self.shared.log.flush(game, true);
+        self.shared.log.flush(game);
     }
 
     /// `Current_RenderFrame` throttled to 50 ms: the bot's think.
     pub fn think(&mut self, game: &mut dyn Game) {
-        if self.shared.is_logged_in {
-            self.hear_own_accept(game);
-        }
         self.with(game, think);
-        self.shared.log.flush(game, false);
-    }
-
-    /// Decal raised `AcceptTrade` for the character's own acceptance too
-    /// (ACE echoes it to the accepting player with their own id); the host
-    /// reports only the partner's. The bot watches the trade's own-accepted
-    /// flag (set by that echo) and raises the event when it comes on, on
-    /// each think and before each trade event.
-    pub fn hear_own_accept(&mut self, game: &mut dyn Game) {
-        let accepted = game.trade().my_accepted;
-        let rising = accepted && !self.shared.own_trade_accepted;
-        self.shared.own_trade_accepted = accepted;
-        if rising {
-            let me = self.shared.me.id;
-            self.with(game, |machine, cx| {
-                on_event(machine, cx, &BotEvent::TradeAccepted { target: me });
-            });
-        }
+        self.shared.log.flush(game);
     }
 
     /// An event from the game, to every listener in the original's
     /// subscription order: the log pages, the chat manager (and through it
     /// the dispatcher and the states' command listeners), the bot's trade
-    /// tracking, then the state machine.
+    /// tracking, then the state machine. The server's close reason is
+    /// kept for the trade's end, which follows it (Decal's `EndTrade`
+    /// carried it as `ReasonId`).
     pub fn on_event(&mut self, game: &mut dyn Game, event: &BotEvent) {
-        if self.shared.is_logged_in && is_trade_event(event) {
-            self.hear_own_accept(game);
-        }
+        let ended;
+        let event = match event {
+            BotEvent::TradeCloseReason { reason } => {
+                self.shared.trade_close_reason = Some(*reason);
+                return;
+            }
+            BotEvent::TradeEnded { reason: 0 } => {
+                ended = BotEvent::TradeEnded {
+                    reason: self.shared.trade_close_reason.take().unwrap_or(0),
+                };
+                &ended
+            }
+            other => other,
+        };
         self.with(game, |machine, cx| on_event(machine, cx, event));
-        self.shared.log.flush(game, false);
+        self.shared.log.flush(game);
     }
 
     /// Writes everything buffered (plugin disable).
     pub fn flush(&mut self, game: &mut dyn Game) {
-        self.shared.log.flush(game, true);
+        self.shared.log.flush(game);
     }
 }
 
@@ -648,25 +640,6 @@ pub fn on_event(machine: &mut Machine, cx: &mut Ctx<'_>, event: &BotEvent) {
     machine.deliver(cx, event);
 }
 
-/// One of the secure trade's events.
-fn is_trade_event(event: &BotEvent) -> bool {
-    matches!(
-        event,
-        BotEvent::TradeOpened { .. }
-            | BotEvent::TradeEnded { .. }
-            | BotEvent::TradeItemAdded { .. }
-            | BotEvent::TradeAccepted { .. }
-            | BotEvent::TradeReset { .. }
-            | BotEvent::TradeItemRemoved { .. }
-            | BotEvent::TradeAcceptanceWithdrawn { .. }
-            | BotEvent::TradeAcceptancesCleared
-            | BotEvent::TradeItemRefused { .. }
-            | BotEvent::TradeCompleted
-    )
-}
-
-/// Hands an event to the orphaned child machines (see
-/// [`Shared::orphaned_machines`]), oldest first.
 fn deliver_to_orphans(cx: &mut Ctx<'_>, event: &BotEvent) {
     if cx.bot.orphaned_machines.is_empty() {
         return;

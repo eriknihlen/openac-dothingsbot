@@ -25,7 +25,7 @@ fn log() -> Log {
 }
 
 fn debug_lines(game: &mut FakeGame, log: &mut Log) -> Vec<String> {
-    log.flush(game, true);
+    log.flush(game);
     let text = game
         .data
         .iter()

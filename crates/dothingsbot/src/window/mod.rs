@@ -250,7 +250,7 @@ pub(crate) fn with_cx<R>(
     f: impl FnOnce(&mut Ctx<'_>) -> R,
 ) -> R {
     let r = bot.with(port.game(), |_, cx| f(cx));
-    bot.shared.log.flush(port.game(), false);
+    bot.shared.log.flush(port.game());
     r
 }
 

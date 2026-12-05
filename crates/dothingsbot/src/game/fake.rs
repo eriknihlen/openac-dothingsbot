@@ -117,6 +117,11 @@ pub struct FakeGame {
     pub walk: WalkReport,
     /// The data root's files.
     pub data: BTreeMap<String, Vec<u8>>,
+    /// When each data-root file was last written (the clock then); a file
+    /// put straight into [`Self::data`] reads 0.
+    pub modified: BTreeMap<String, i64>,
+    /// The keys appended to, in order (one per append).
+    pub appends: Vec<String>,
     /// The shipped files.
     pub shipped: BTreeMap<String, Vec<u8>>,
     /// Folders created in the data root.
@@ -459,7 +464,27 @@ impl Game for FakeGame {
 
     fn storage_write(&mut self, key: &str, bytes: &[u8]) -> Result<(), String> {
         self.data.insert(key.to_owned(), bytes.to_vec());
+        self.modified.insert(key.to_owned(), self.now_ms);
         Ok(())
+    }
+
+    fn storage_append(&mut self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        self.appends.push(key.to_owned());
+        self.data
+            .entry(key.to_owned())
+            .or_default()
+            .extend_from_slice(bytes);
+        self.modified.insert(key.to_owned(), self.now_ms);
+        Ok(())
+    }
+
+    fn storage_modified(&mut self, root: Root, key: &str) -> Result<Option<i64>, String> {
+        Ok(match root {
+            Root::Data if self.data.contains_key(key) => {
+                Some(self.modified.get(key).copied().unwrap_or(0))
+            }
+            _ => None,
+        })
     }
 
     fn storage_list(&mut self, root: Root, prefix: &str) -> Result<Vec<String>, String> {
@@ -470,6 +495,7 @@ impl Game for FakeGame {
     }
 
     fn storage_delete(&mut self, key: &str) -> Result<bool, String> {
+        self.modified.remove(key);
         Ok(self.data.remove(key).is_some())
     }
 
