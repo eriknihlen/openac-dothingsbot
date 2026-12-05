@@ -66,8 +66,9 @@ server ids, valid on the same server.
   (blocked, no route) is started again a second later where the original
   kept pressing forward. Fast-cast and "stop" use the client's stop.
 - No update checker: the launcher updates plugins.
-- The buttons that opened the issues page or a log file copy the address or
-  path to the clipboard and say so.
+- The Main tab has no "do not minimize" notice and no link to the original's
+  issues page: neither applies to this port.
+- The "Open log file" buttons copy the path to the clipboard and say so.
 - Echoes are not offered to other plugins as commands; the `/dtb` verb is
   always consumed, also in the forms the original passed on.
 - `about` reports this port's version.

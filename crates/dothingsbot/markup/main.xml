@@ -26,12 +26,6 @@
       <checkbox text="Enable Portal Bot" checked="{PortalBotEnabled}" onchange="{SetPortalBotEnabled}" />
       <checkbox text="Enable Tinker Bot" checked="{TinkerBotEnabled}" onchange="{SetTinkerBotEnabled}" />
     </group>
-    <group grow="1" />
-    <label text="!!! IMPORTANT PLEASE READ !!!" alignself="center" color="theme:accent|#FFE8D8B0" />
-    <label text="The AC window CANNOT be minimized, but window focus is not required." alignself="center" />
-    <label text="If you encounter an issue please report it on the gitlab page." alignself="center" />
-    <button text="https://gitlab.com/trevis/dothingsbot" onclick="{OpenIssues}" alignself="center"
-            tooltip="Copies the address of the issues page to the clipboard" />
   </group>
 
   <!-- ==================== Equipment ==================== -->

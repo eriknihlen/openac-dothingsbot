@@ -498,20 +498,6 @@ fn a_new_message_shows_in_the_log_page() {
 }
 
 #[test]
-fn the_main_page_link_copies_the_issues_address() {
-    let mut h = Harness::new(|_| {});
-    h.click("OpenIssues");
-    assert_eq!(
-        h.clipboard(),
-        ["https://gitlab.com/trevis/dothingsbot/issues"]
-    );
-    assert_eq!(
-        h.echoes(),
-        ["Copied to the clipboard: https://gitlab.com/trevis/dothingsbot/issues"]
-    );
-}
-
-#[test]
 fn the_low_component_boxes_check_their_numbers() {
     let mut h = Harness::new(|_| {});
     h.click("ShowTabConfig");

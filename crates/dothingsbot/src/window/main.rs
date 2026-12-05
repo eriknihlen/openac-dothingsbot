@@ -40,9 +40,6 @@ pub const CONFIRM_ID: &str = "confirm";
 /// Its title.
 pub const CONFIRM_TITLE: &str = "DoThingsBot - Confirm";
 
-/// The address the Main page's link opened.
-pub const ISSUES_URL: &str = "https://gitlab.com/trevis/dothingsbot/issues";
-
 /// The main window's tabs.
 pub const MAIN_TABS: [&str; 7] = [
     "Main",
@@ -285,8 +282,7 @@ pub fn bindings() -> Vec<(String, K)> {
         b.push((format!("CompIcon{i}"), K::Uint));
         b.push((format!("CompName{i}"), K::Text));
     }
-    let plain: [(&str, K); 48] = [
-        ("OpenIssues", K::Action),
+    let plain: [(&str, K); 47] = [
         // Equipment.
         ("EquipIcons", K::UintList),
         ("EquipNames", K::TextList),
@@ -673,7 +669,6 @@ impl MainWindow {
         }
         let row = row_of(value);
         match handler {
-            "OpenIssues" => with_cx(port, bot, |cx| copy_to_clipboard(cx, ISSUES_URL)),
             "RemoveEquip" => {
                 if let Some(row) = row {
                     with_cx(port, bot, |cx| remove_at(cx, self.equipment_tab, row));
