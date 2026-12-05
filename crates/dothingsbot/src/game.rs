@@ -18,9 +18,8 @@
 //!   `DateTime.UtcNow`.
 //! - Events reach the bot as [`BotEvent`]s; [`HostGame::translate`] turns
 //!   an SDK event into them.
-//! - Calls marked "API 1.16" exist in OpenAC's plugin API 1.16; until this
-//!   crate's SDK dependency is switched to it, the host implementation
-//!   answers them with inert values.
+//! - The trade's full event set, opening a trade, an enchantment's granted
+//!   duration and caster, and the open question need plugin
 
 use openac_plugin::character::Training;
 use openac_plugin::items::{InventoryItem, ItemStatus};
@@ -289,10 +288,9 @@ pub struct Enchantment {
     /// Seconds left; `f64::INFINITY` for one that does not run out.
     pub seconds_remaining: f64,
     /// The duration the server granted, seconds; `-1` for one that does
-    /// not run out (an item's spell), as Decal's `Duration`. API 1.16; until
-    /// then a timed enchantment reads `f64::INFINITY` (unknown).
+    /// not run out (an item's spell), as Decal's `Duration`.
     pub duration: f64,
-    /// Who cast it, 0 when unknown. API 1.16.
+    /// Who cast it, 0 when the server named no one.
     pub caster_id: ObjectId,
 }
 
@@ -353,6 +351,8 @@ pub struct TradeInfo {
     pub is_open: bool,
     /// The partner, 0 for none.
     pub partner_id: ObjectId,
+    /// Who last reset (cleared) the trade since it opened, 0 for no one.
+    pub last_reset_by: ObjectId,
 }
 
 /// Which storage tree a key is in.
@@ -429,33 +429,33 @@ pub enum BotEvent {
         /// Who.
         target: ObjectId,
     },
-    /// Someone reset the trade (`ResetTrade`). API 1.16.
+    /// Someone reset the trade (`ResetTrade`).
     TradeReset {
         /// Who.
         trader: ObjectId,
     },
-    /// An item was taken out of the trade. API 1.16.
+    /// An item was taken out of the trade.
     TradeItemRemoved {
         /// The item.
         item: ObjectId,
         /// 1 the bot's side, 2 the partner's.
         side: i32,
     },
-    /// Someone withdrew their acceptance. API 1.16.
+    /// Someone withdrew their acceptance.
     TradeAcceptanceWithdrawn {
         /// Who.
         who: ObjectId,
     },
-    /// Both acceptances were cleared. API 1.16.
+    /// Both acceptances were cleared.
     TradeAcceptancesCleared,
-    /// The server refused an item. API 1.16.
+    /// The server refused an item.
     TradeItemRefused {
         /// The item.
         item: ObjectId,
         /// The reason code.
         reason: u32,
     },
-    /// The trade completed. API 1.16.
+    /// The trade completed.
     TradeCompleted,
     /// A new object appeared (`CreateObject`).
     ObjectCreated {
@@ -548,7 +548,7 @@ pub trait Game {
     fn position(&mut self) -> Option<Position>;
     /// The trade as it stands.
     fn trade(&mut self) -> TradeInfo;
-    /// The yes/no question the server has open. API 1.16.
+    /// The yes/no question the server has open.
     fn open_dialog(&mut self) -> Option<Confirmation>;
 
     // ---- Actions ----
@@ -574,13 +574,15 @@ pub trait Game {
     fn set_combat_mode(&mut self, mode: CombatMode);
     /// `FaceHeading(degrees, true)`: compass degrees clockwise from north.
     fn face_heading(&mut self, degrees: f64);
-    /// Stop moving (the `MovementStop` key).
+    /// Stop moving, as the `MovementStop` key does: moves end, autorun and
+    /// held keys are let go, the character stands ready. It sends the
+    /// server a movement message, so call it once, not every tick.
     fn stop_moving(&mut self);
     /// Walk to a place, arriving within `arrival_m` metres.
     fn go_to_place(&mut self, place: Position, arrival_m: f32) -> bool;
     /// Stop a walk started with [`Game::go_to_place`].
     fn stop_go_to(&mut self);
-    /// Open a secure trade with a player. API 1.16.
+    /// Open a secure trade with a player.
     fn trade_open(&mut self, partner: ObjectId) -> bool;
     /// `TradeAdd(id)`.
     fn trade_add(&mut self, id: ObjectId) -> bool;
@@ -751,12 +753,24 @@ impl<'h, 'a> HostGame<'h, 'a> {
                     item: to_decal_id(*item),
                     side: if *mine { 1 } else { 2 },
                 }],
-                // API 1.16: Reset(who) → TradeReset { trader: who },
-                // ItemRemoved((item, mine)) → TradeItemRemoved,
-                // AcceptanceWithdrawn(who) → TradeAcceptanceWithdrawn,
-                // AcceptancesCleared → TradeAcceptancesCleared,
-                // ItemRefused((item, reason)) → TradeItemRefused,
-                // Completed → TradeCompleted.
+                TradeEvent::Reset(who) => vec![BotEvent::TradeReset {
+                    trader: to_decal_id(*who),
+                }],
+                TradeEvent::ItemRemoved((item, mine)) => vec![BotEvent::TradeItemRemoved {
+                    item: to_decal_id(*item),
+                    side: if *mine { 1 } else { 2 },
+                }],
+                TradeEvent::AcceptanceWithdrawn(who) => {
+                    vec![BotEvent::TradeAcceptanceWithdrawn {
+                        who: to_decal_id(*who),
+                    }]
+                }
+                TradeEvent::AcceptancesCleared => vec![BotEvent::TradeAcceptancesCleared],
+                TradeEvent::ItemRefused((item, reason)) => vec![BotEvent::TradeItemRefused {
+                    item: to_decal_id(*item),
+                    reason: *reason,
+                }],
+                TradeEvent::Completed => vec![BotEvent::TradeCompleted],
             },
             Event::ObjectChanged(change) => {
                 let id = to_decal_id(change.object_id);
@@ -1089,14 +1103,13 @@ impl Game for HostGame<'_, '_> {
             .map(|e| Enchantment {
                 spell_id: to_decal_id(e.spell_id),
                 seconds_remaining: e.seconds_remaining,
-                // API 1.16: e.duration_seconds (infinite → -1).
-                duration: if e.seconds_remaining.is_infinite() {
+                // Decal read a permanent enchantment's duration as -1.
+                duration: if e.duration_seconds.is_infinite() {
                     -1.0
                 } else {
-                    f64::INFINITY
+                    e.duration_seconds
                 },
-                // API 1.16: e.caster_id.
-                caster_id: 0,
+                caster_id: to_decal_id(e.caster_id),
             })
             .collect()
     }
@@ -1192,12 +1205,16 @@ impl Game for HostGame<'_, '_> {
         TradeInfo {
             is_open: t.is_open,
             partner_id: to_decal_id(t.partner_id),
+            last_reset_by: to_decal_id(t.last_reset_by),
         }
     }
 
     fn open_dialog(&mut self) -> Option<Confirmation> {
-        // API 1.16: self.host.open_dialog().
-        None
+        self.host.open_dialog().map(|c| Confirmation {
+            context_id: c.context_id,
+            kind: c.kind,
+            text: c.text,
+        })
     }
 
     fn echo(&mut self, text: &str, color: u32) {
@@ -1276,9 +1293,7 @@ impl Game for HostGame<'_, '_> {
     }
 
     fn trade_open(&mut self, partner: ObjectId) -> bool {
-        // API 1.16: self.host.trade_open(to_sdk_id(partner)).status == Sent.
-        let _ = partner;
-        false
+        self.host.open_trade(to_sdk_id(partner)).status == TradeStatus::Sent
     }
 
     fn trade_add(&mut self, id: ObjectId) -> bool {

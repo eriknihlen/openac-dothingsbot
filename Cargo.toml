@@ -16,13 +16,13 @@ publish = false
 [workspace.dependencies]
 # The plugin SDK (MIT), from the OpenAC repository, pinned to a commit of
 # its main branch.
-openac-plugin = { git = "https://github.com/eriknihlen/OpenAC", rev = "ef6d8487bd3ecfd152f75d6b26f626ef23dc8d96" }
+openac-plugin = { git = "https://github.com/eriknihlen/OpenAC", rev = "d28bd0e6ceaed2c3464412df32f05af5e555bff8" }
 # .NET behaviour the original's files and chat lines depend on: number
 # text, regular expressions, System.Random, Newtonsoft.Json output (same
 # commit).
-openac-plugin-compat = { git = "https://github.com/eriknihlen/OpenAC", rev = "ef6d8487bd3ecfd152f75d6b26f626ef23dc8d96" }
+openac-plugin-compat = { git = "https://github.com/eriknihlen/OpenAC", rev = "d28bd0e6ceaed2c3464412df32f05af5e555bff8" }
 # The SDK's wire records, for tests that drive the plugin (same commit).
-ac-plugin-abi = { git = "https://github.com/eriknihlen/OpenAC", rev = "ef6d8487bd3ecfd152f75d6b26f626ef23dc8d96" }
+ac-plugin-abi = { git = "https://github.com/eriknihlen/OpenAC", rev = "d28bd0e6ceaed2c3464412df32f05af5e555bff8" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
