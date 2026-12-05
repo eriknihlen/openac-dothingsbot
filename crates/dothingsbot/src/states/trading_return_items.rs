@@ -129,9 +129,8 @@ impl State for BotTradingReturnItemsState {
     fn on_event(&mut self, machine: &mut Machine, cx: &mut Ctx<'_>, event: &BotEvent) {
         match event {
             BotEvent::TradeItemAdded { item, .. } => self.on_item_added(cx, *item),
-            // Decal raised this for both players' accepts; the bot's own is
-            // ignored here, so only the partner's (all the host reports)
-            // matters.
+            // Both players' accepts (the bot's own raised by the bot from the
+            // trade's own-accepted flag); the bot's own is ignored here.
             BotEvent::TradeAccepted { target } => {
                 let me = cx.my_id();
                 cx.debug(&format!("Got AcceptTrade: {target} me: {me}"));

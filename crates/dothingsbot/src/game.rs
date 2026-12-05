@@ -353,6 +353,9 @@ pub struct TradeInfo {
     pub partner_id: ObjectId,
     /// Who last reset (cleared) the trade since it opened, 0 for no one.
     pub last_reset_by: ObjectId,
+    /// The server has confirmed the character's own acceptance (the host
+    /// raises no event for it; Decal's `AcceptTrade` did).
+    pub my_accepted: bool,
 }
 
 /// Which storage tree a key is in.
@@ -1206,6 +1209,7 @@ impl Game for HostGame<'_, '_> {
             is_open: t.is_open,
             partner_id: to_decal_id(t.partner_id),
             last_reset_by: to_decal_id(t.last_reset_by),
+            my_accepted: t.my_accepted,
         }
     }
 
