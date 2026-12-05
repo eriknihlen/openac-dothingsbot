@@ -9,8 +9,7 @@ use crate::commands::{self, PlayerCommand};
 use crate::config::Config;
 use crate::fsm::Machine;
 use crate::game::{
-    BotEvent, CharacterIdentity, ChatCommand, CombatMode, Confirmation, Game, ObjectId, Root,
-    option,
+    BotEvent, CharacterIdentity, ChatCommand, CombatMode, Game, ObjectId, Root, option,
 };
 use crate::states::idle::BotIdleState;
 use crate::states::start::BotStartState;
@@ -73,8 +72,6 @@ pub struct Shared {
     pub monster_detector: monster_detector::MonsterDetector,
     /// The stacking helper's state.
     pub stacker: Stacker,
-    /// The last yes/no question the server asked, until answered.
-    pub pending_confirmation: Option<Confirmation>,
     /// When the combat mode was last requested (`Util.EnsureCombatState`).
     pub last_combat_state_command: Option<i64>,
     /// Requests for the windows.
@@ -114,7 +111,6 @@ impl Shared {
             lost_items: lost_items::LostItems::default(),
             monster_detector: monster_detector::MonsterDetector::default(),
             stacker: Stacker::default(),
-            pending_confirmation: None,
             last_combat_state_command: None,
             ui: UiRequests::default(),
             orphaned_machines: Vec::new(),
@@ -222,15 +218,12 @@ impl Ctx<'_> {
         self.answer_open_dialog(false);
     }
 
+    /// The original clicked the popup's button, so only a question still on
+    /// screen is answered.
     fn answer_open_dialog(&mut self, accept: bool) {
-        let open = self
-            .game
-            .open_dialog()
-            .or_else(|| self.bot.pending_confirmation.clone());
-        if let Some(c) = open {
+        if let Some(c) = self.game.open_dialog() {
             self.game.answer_dialog(c.context_id, accept);
         }
-        self.bot.pending_confirmation = None;
     }
 }
 
@@ -631,9 +624,6 @@ pub fn on_event(machine: &mut Machine, cx: &mut Ctx<'_>, event: &BotEvent) {
                     None => {}
                 }
             }
-        }
-        BotEvent::ServerConfirmation(c) => {
-            cx.bot.pending_confirmation = Some(c.clone());
         }
         BotEvent::TradeOpened { trader, tradee } => {
             cx.bot.has_trade_open = true;

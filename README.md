@@ -46,7 +46,8 @@ server ids, valid on the same server.
 - The bot's think runs on the client's tick, so the window may be
   minimized and the bot runs headless too.
 - Yes/no questions (the craft and rare confirmations, the "No" on a stale
-  popup) are answered directly, not by mouse clicks.
+  popup) are answered directly, not by mouse clicks; as a click did, an
+  answer goes only to a question still open.
 - `reset` closes the session gracefully instead of killing the client.
 - The sticky spot is walked back to with the client's navigation instead of
   held movement keys (after the same turn toward the spot); the walk ends

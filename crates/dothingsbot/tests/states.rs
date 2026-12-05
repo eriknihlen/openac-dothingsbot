@@ -491,3 +491,28 @@ fn a_blocked_walk_is_tried_again_after_a_second_not_every_tick() {
     assert!((2..=4).contains(&walks), "{walks}");
     assert_eq!(count(&game, |a| *a == Action::StopMoving), 0);
 }
+
+#[test]
+fn only_a_question_still_on_screen_is_answered() {
+    let mut game = game();
+    let mut bot = running(&mut game);
+    // The server asked, and the popup has gone since (answered elsewhere,
+    // timed out): nothing is clicked.
+    let question = dothingsbot::game::Confirmation {
+        context_id: 7,
+        kind: 5,
+        text: "You have a 50% chance".to_owned(),
+    };
+    bot.on_event(&mut game, &BotEvent::ServerConfirmation(question));
+    game.dialog = None;
+    bot.with(&mut game, |_, cx| {
+        cx.click_yes();
+        cx.click_no();
+    });
+    assert!(
+        !game
+            .actions
+            .iter()
+            .any(|a| matches!(a, Action::AnswerDialog(..)))
+    );
+}
