@@ -66,8 +66,6 @@ server ids, valid on the same server.
   path to the clipboard and say so.
 - Echoes are not offered to other plugins as commands; the `/dtb` verb is
   always consumed, also in the forms the original passed on.
-- Paused jobs are resumed in folder order (plugin storage gives no file
-  times; the original took the newest first).
 - `about` reports this port's version.
 - Log timestamps always use `/` as the date separator.
 - The decimal separator, which the original took from the machine's

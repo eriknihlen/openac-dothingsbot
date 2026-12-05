@@ -346,6 +346,43 @@ fn a_queued_job_whose_dispatch_throws_stays_at_the_head_and_is_retried() {
 }
 
 #[test]
+fn paused_jobs_resume_newest_first_by_whole_seconds() {
+    use dothingsbot::player_data::PlayerData;
+    use dothingsbot::storage::Paths;
+    let mut game = game();
+    let paths = Paths::new("Coldeve", "Bot");
+    let now = game.now_ms;
+    // Al's file is the oldest; Bob's and Cy's newer (Cy's by 0.9 s more,
+    // which the original's whole-second comparison counted as equal: .NET's
+    // quicksort then put Cy first).
+    for (name, written) in [
+        ("Al", now - 60_000),
+        ("Bob", now - 2_000),
+        ("Cy", now - 1_100),
+    ] {
+        let mut data = PlayerData::new(name);
+        data.job_type = "odd".to_owned();
+        let key = paths.resumable_user(name);
+        game.data.insert(key.clone(), data.to_json().into_bytes());
+        game.modified.insert(key, written);
+    }
+    let mut bot = running(&mut game);
+    tick(&mut bot, &mut game, 25);
+    let tried: Vec<String> = common::echoes(&game)
+        .into_iter()
+        .filter(|e| e.starts_with("Attempting to resume"))
+        .collect();
+    assert_eq!(
+        tried,
+        [
+            "Attempting to resume job type 'odd' for player Cy",
+            "Attempting to resume job type 'odd' for player Bob",
+            "Attempting to resume job type 'odd' for player Al",
+        ]
+    );
+}
+
+#[test]
 fn logs_are_appended_once_per_file_per_tick() {
     let mut game = game();
     let gifts = "Coldeve/Bot/gifts.txt";

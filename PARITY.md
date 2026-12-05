@@ -24,7 +24,7 @@ Tests are in `crates/dothingsbot/tests/` (file :: test name prefix).
 |---|---|---|---|---|
 | 3.1 | Two-tick switches, pending replaced, `IsOrWillBeInState`, timers on the tick | A | done | `fsm.rs` (all) |
 | 3.2 | `ItemBundle` | A | done | `states.rs`, `commands.rs` (through jobs) |
-| 3.3 | Queue, dispatch on idle, `queue.xml`, job resume | A | done (resume order: listing) | `commands.rs` :: `the_skills_job_runs…`, `the_queue_file_comes_back…` |
+| 3.3 | Queue, dispatch on idle, `queue.xml`, job resume | A | done (resume newest first by last write, whole seconds) | `commands.rs` :: `the_skills_job_runs…`, `the_queue_file_comes_back…` |
 | 3.4 | `BotIdleState` | A | done | `states.rs` :: `idle_re_equips…`, `idle_turns_to_the_sticky_spot…`, `a_blocked_walk…` |
 | 3.4 | `BotStartState` | A | done | `states.rs` :: `start_routes_each_job_kind`, `an_ownerless_job_buffs_first` |
 | 3.4 | `EquipItemsState` | A | done | `states.rs` :: `equip_unwields…`, `an_empty_set…` |

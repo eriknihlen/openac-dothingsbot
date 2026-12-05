@@ -550,13 +550,30 @@ fn has_paused_jobs(cx: &mut Ctx<'_>) -> bool {
     !storage::files_in(cx.game, &folder, ".json").is_empty()
 }
 
-/// `TryResumePausedJob` (§3.3). The original took the newest file first;
-/// plugin storage gives no file times, so the files are taken in listing
-/// order.
+/// `FileInfo.LastWriteTimeUtc` of a file that is not there (1601-01-01),
+/// Unix milliseconds.
+const FILE_TIME_MISSING_MS: i64 = -11_644_473_600_000;
+
+/// `TryResumePausedJob` (§3.3): the files newest first, sorted as
+/// `Array.Sort` with the original's comparison (the difference of the
+/// last-write times in whole seconds, truncated, so files written within
+/// a second of each other compare equal).
 fn try_resume_paused_job(machine: &mut Machine, cx: &mut Ctx<'_>) -> bool {
     let folder = cx.paths().resumable();
-    let files = storage::files_in(cx.game, &folder, ".json");
-    for file in files {
+    let mut files: Vec<(String, i64)> = storage::files_in(cx.game, &folder, ".json")
+        .into_iter()
+        .map(|file| {
+            let written = cx
+                .game
+                .storage_modified(Root::Data, &format!("{folder}{file}"))
+                .ok()
+                .flatten()
+                .unwrap_or(FILE_TIME_MISSING_MS);
+            (file, written)
+        })
+        .collect();
+    crate::salvage::dotnet_sort(&mut files, &|m, n| ((n.1 - m.1) / 1000).cmp(&0));
+    for (file, _) in files {
         let player = file.replace(".json", "");
         let bundle = ItemBundle::for_player(cx, &player);
         if !bundle.did_load {
