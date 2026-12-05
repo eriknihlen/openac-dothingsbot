@@ -8,8 +8,8 @@
 //! Customer profiles are `Resources/BuffProfiles/<name>.xml`, the bot's
 //! own wanted self-buffs `Resources/BotProfiles/{idle,buff,tinker,crafting}.xml`.
 //! A file is read from the data root first, then from the shipped copy; a
-//! listing is the union of both (sorted ignoring case, as the original's
-//! directory listing came); the editor writes to the data root. A profile's
+//! listing is the union of both, in NTFS index order (names compared
+//! upper-cased) as the original's listing came; the editor writes to the data root. A profile's
 //! name is its file name; the root's `name` attribute is ignored.
 //!
 //! # Loading (kept as the original, quirks included)
@@ -323,7 +323,11 @@ impl Buffs {
 
     fn load(&mut self, cx: &mut Ctx<'_>) {
         self.profiles = Vec::new();
-        let files = storage::list_resources(cx.game, ProfileKind::Buff.folder());
+        let mut files = storage::list_resources(cx.game, ProfileKind::Buff.folder());
+        // `DirectoryInfo.GetFiles` on NTFS lists a folder in its index
+        // order: names compared upper-cased, so `_generic` comes after
+        // `xpchain`. The include quirk above depends on this order.
+        files.sort_by_key(|n| n.to_uppercase());
         for file in files {
             if !file.to_lowercase().ends_with(".xml") {
                 continue;
