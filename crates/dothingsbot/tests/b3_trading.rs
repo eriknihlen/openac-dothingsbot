@@ -185,7 +185,7 @@ fn open_trade_tries_three_times_then_gives_up_and_still_tries_once_more() {
     // Tries at 0, 5, 10 and 15 s; nobody answers.
     tick(&mut bot, &mut game, 5);
     tick(&mut bot, &mut game, 15_000 / 60 + 6);
-    // The fourth try gives up and opens again (§9 21).
+    // The fourth try gives up and opens again (README known issue 20).
     assert_eq!(count(&game, &Action::TradeOpen(BOB)), 4);
     assert!(told(
         &bot,

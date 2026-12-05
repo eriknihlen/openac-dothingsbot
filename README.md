@@ -37,6 +37,13 @@ On first login the plugin prints the folder its data lives in. Copy into it:
   folders, and `recipes.xml`, `tools.xml`, `buffitems.xml` if you edited
   them, into a `Resources\` folder there.
 
+Copy them while logged out to character selection, or with the bot
+stopped (`/dtb stop`) and then log out and back in. The plugin reads its
+settings, stats, queue and profiles at login, and a running bot writes its
+own stats and queue back over the files, so files copied in while a
+character is logged in are not seen, or are overwritten, until the next
+login.
+
 The plugin reads a resource from that folder first and falls back to the
 copy it ships with. Item ids in `config.xml` and the player files are
 server ids, valid on the same server.
@@ -78,6 +85,10 @@ server ids, valid on the same server.
 - After logging out to character selection and back in, the original
   handled every tell twice (it subscribed to chat again on each login);
   the port handles each tell once.
+- Logging in discards the job states left from the previous login. The
+  original kept them subscribed to chat and the game's events, so after
+  logging out and back in, a trade state of the old session could still
+  answer a `cancel` or a trade closing.
 - A buff profile that includes itself, directly or through other profiles,
   crashed the original; the port skips that include.
 - A `stats.json` that holds only `null` (or nothing) is logged and the
