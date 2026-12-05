@@ -486,6 +486,17 @@ impl Game for FakeGame {
 
     fn http_get(&mut self, url: &str) -> Result<u32, String> {
         self.actions.push(Action::HttpGet(url.to_owned()));
+        // What the host refuses: another scheme, credentials, no host, or
+        // spaces and control characters anywhere.
+        let rest = url
+            .strip_prefix("http://")
+            .or_else(|| url.strip_prefix("https://"));
+        let authority = rest.map(|r| r.split(['/', '?', '#']).next().unwrap_or(""));
+        if url.bytes().any(|b| b <= b' ' || b == 0x7F)
+            || authority.is_none_or(|a| a.is_empty() || a.contains('@'))
+        {
+            return Err(format!("refused: {url}"));
+        }
         self.next_http += 1;
         Ok(self.next_http)
     }

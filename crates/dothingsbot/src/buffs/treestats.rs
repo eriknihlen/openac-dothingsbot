@@ -10,6 +10,8 @@
 //! request, a transport error or an HTTP error status count as the empty
 //! page.
 
+use std::fmt::Write as _;
+
 use openac_plugin_compat::json::{self, JsonValue};
 use openac_plugin_compat::text;
 
@@ -25,11 +27,54 @@ pub const TIMEOUT_MS: i64 = 5000;
 const FILETIME_EPOCH_OFFSET_MS: i64 = 11_644_473_600_000;
 
 /// The page's address: `http://treestats.net/{server}/{name}.json?t={UtcNow.ToFileTimeUtc()}&client=DoThingsBot`
-/// (the name not URL-encoded, as the original sent it).
+/// as .NET's `Uri` (in `WebRequest.Create`) sent it: the original
+/// formatted the server and name in unencoded, and `Uri` escaped them.
 #[must_use]
 pub fn url(server: &str, name: &str, now_ms: i64) -> String {
     let file_time = (now_ms + FILETIME_EPOCH_OFFSET_MS).saturating_mul(10_000);
-    format!("http://treestats.net/{server}/{name}.json?t={file_time}&client=DoThingsBot")
+    let raw = format!("http://treestats.net/{server}/{name}.json?t={file_time}&client=DoThingsBot");
+    dotnet_uri_escape(&raw)
+}
+
+/// .NET's `Uri` escaping of an `http://` address (its pre-4.5 rules, which
+/// a plugin in the game's process ran under): everything after the host
+/// up to a `#` is kept where it is an ASCII letter or digit, one of
+/// `-_.!~*'()` or `;/?:@&=+$,#`, or a `%` starting a valid escape; a `\`
+/// in the path becomes `/`; anything else is escaped as its UTF-8 bytes
+/// (`%20` for a space, upper-case hex). The fragment is not sent.
+fn dotnet_uri_escape(raw: &str) -> String {
+    const KEPT: &str = "-_.!~*'();/?:@&=+$,";
+    let Some(after_scheme) = raw.strip_prefix("http://") else {
+        return raw.to_owned();
+    };
+    let host_end = after_scheme
+        .find(['/', '?', '#'])
+        .unwrap_or(after_scheme.len());
+    let (host, rest) = after_scheme.split_at(host_end);
+    let rest = rest.split('#').next().unwrap_or("");
+    let mut out = format!("http://{host}");
+    let bytes = rest.as_bytes();
+    let mut in_query = false;
+    let mut buf = [0u8; 4];
+    for (i, c) in rest.char_indices() {
+        let valid_escape = c == '%'
+            && bytes.len() > i + 2
+            && bytes[i + 1].is_ascii_hexdigit()
+            && bytes[i + 2].is_ascii_hexdigit();
+        if c == '?' {
+            in_query = true;
+        }
+        if c == '\\' && !in_query {
+            out.push('/');
+        } else if c.is_ascii_alphanumeric() || KEPT.contains(c) || valid_escape {
+            out.push(c);
+        } else {
+            for b in c.encode_utf8(&mut buf).bytes() {
+                let _ = write!(out, "%{b:02X}");
+            }
+        }
+    }
+    out
 }
 
 /// One skill's string fields (`name`, `training`, …), in page order.

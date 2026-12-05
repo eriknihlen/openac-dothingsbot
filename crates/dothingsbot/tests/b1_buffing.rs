@@ -12,7 +12,7 @@ use dothingsbot::buffs::editor::{self, EditableProfile, Filters, ProfileRow};
 use dothingsbot::buffs::treestats::{self, FIXED_FAMILIES};
 use dothingsbot::buffs::{self, BuffProfile, ProfileKind};
 use dothingsbot::game::fake::{Action, FakeGame};
-use dothingsbot::game::{CharacterIdentity, Enchantment, Vitals};
+use dothingsbot::game::{CharacterIdentity, Enchantment, Game, Vitals};
 use dothingsbot::spells::{self, family as f};
 
 use fixtures::{ME, id};
@@ -724,9 +724,22 @@ const TREESTATS_PAGE: &str = r#"{
 
 #[test]
 fn a_treestats_page_becomes_a_profile() {
+    // .NET's Uri escaped what the original formatted in; the host refuses
+    // a space.
+    let url = treestats::url("Coldeve", "Some One", 1_700_000_000_000);
     assert_eq!(
-        treestats::url("Coldeve", "Some One", 1_700_000_000_000),
-        "http://treestats.net/Coldeve/Some One.json?t=133444736000000000&client=DoThingsBot"
+        url,
+        "http://treestats.net/Coldeve/Some%20One.json?t=133444736000000000&client=DoThingsBot"
+    );
+    let mut game = FakeGame::default();
+    assert!(game.http_get(&url).is_ok());
+    assert!(
+        game.http_get("http://treestats.net/Coldeve/Some One.json")
+            .is_err()
+    );
+    assert_eq!(
+        treestats::url("Two Words", "O'Neil-x\"<>`{|}^\\é%2F%G", 1_700_000_000_000),
+        "http://treestats.net/Two%20Words/O'Neil-x%22%3C%3E%60%7B%7C%7D%5E/%C3%A9%2F%25G.json?t=133444736000000000&client=DoThingsBot"
     );
     let c = treestats::parse(TREESTATS_PAGE).unwrap();
     assert_eq!(c.updated_at.as_deref(), Some("2024-08-01T12:34:56.000Z"));
