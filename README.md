@@ -196,3 +196,5 @@ Kept on purpose (a fix would be a separate change):
 `.wasm` and assembles the plugin folder in `target\package`.
 `tools\golden\run.ps1` regenerates the golden files from the original's own
 code (Windows PowerShell 5.1).
+`pwsh -NoProfile -File scripts\package.ps1 <out> [plugincheck]` then packs it,
+with the licences, into the release zip (OpenAC's `plugincheck` checks it).
