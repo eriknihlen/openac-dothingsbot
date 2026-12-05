@@ -931,15 +931,21 @@ impl<'h, 'a> HostGame<'h, 'a> {
                 object.set_long(LongKey::UsesRemaining, v);
             }
             if let Some(w) = int(property::ITEM_WORKMANSHIP) {
-                // A salvage bag's appraisal carries the total workmanship
-                // and how many items made it; the bag shows their average.
+                // Decal's SalvageWorkmanship is the object description's
+                // single-precision workmanship: the appraised total over
+                // how many items made it (a salvage bag; the
+                // server divides in single precision), else the total
+                // alone. The SDK gives no description float for an
+                // object the character does not own, so it is rebuilt from
+                // the appraisal the same way.
                 let items = int(property::NUM_ITEMS_IN_MATERIAL).unwrap_or(0);
-                let average = if class == SdkClass::Salvage && items > 0 {
-                    f64::from(w) / f64::from(items)
+                #[allow(clippy::cast_precision_loss)]
+                let average = if items > 0 {
+                    w as f32 / items as f32
                 } else {
-                    f64::from(w)
+                    w as f32
                 };
-                object = object.with_double(DoubleKey::SalvageWorkmanship, average);
+                object = object.with_double(DoubleKey::SalvageWorkmanship, f64::from(average));
             }
             if let Some((_, v)) = p
                 .data_ids

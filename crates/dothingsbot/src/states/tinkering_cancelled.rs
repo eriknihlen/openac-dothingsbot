@@ -1,11 +1,10 @@
-//! Slice B2: `BotTinkering_CancelledState` (§4.2.4).
-//!
-//! Stub: its name, its constructor and an empty body, already wired into
-//! the transitions; slice B2 fills the body.
+//! `BotTinkering_CancelledState` (§4.2.4): declines the open craft
+//! question and finishes.
 
 use crate::bot::Ctx;
 use crate::bundle::BundleRef;
-use crate::fsm::State;
+use crate::fsm::{Machine, State};
+use crate::states::tinkering_finished::BotTinkeringFinishedState;
 
 /// `BotTinkering_CancelledState`.
 #[derive(Debug)]
@@ -29,5 +28,11 @@ impl State for BotTinkeringCancelledState {
 
     fn bundle(&self) -> Option<BundleRef> {
         Some(self.bundle.clone())
+    }
+
+    fn enter(&mut self, machine: &mut Machine, cx: &mut Ctx<'_>) {
+        cx.click_no();
+        let next = BotTinkeringFinishedState::new(cx, self.bundle.clone());
+        machine.change_state(cx, Box::new(next));
     }
 }

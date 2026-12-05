@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use crate::bot::Ctx;
-use crate::game::{BoolKey, DoubleKey, GameObject, LongKey, ObjectClass, ObjectId, Root};
+use crate::game::{BoolKey, GameObject, LongKey, ObjectClass, ObjectId, Root};
 use crate::player_data::PlayerData;
 use crate::recipes::{IngredientList, Recipe, RecipeStep};
 use crate::storage;
@@ -906,17 +906,8 @@ impl ItemBundle {
     /// the first is the next to apply, the target is [`Self::target_id`].
     pub fn set_item_targets(&mut self, cx: &mut Ctx<'_>) {
         let mut salvages = self.salvages(cx);
-        // A stable sort, as .NET's sort is for so few items.
-        salvages.sort_by(|a, b| {
-            match (salvage::is_imbue_salvage(a), salvage::is_imbue_salvage(b)) {
-                (true, true) => std::cmp::Ordering::Equal,
-                (true, false) => std::cmp::Ordering::Less,
-                (false, true) => std::cmp::Ordering::Greater,
-                (false, false) => a
-                    .double(DoubleKey::SalvageWorkmanship, 0.0)
-                    .total_cmp(&b.double(DoubleKey::SalvageWorkmanship, 0.0)),
-            }
-        });
+        // .NET's (unstable) quicksort: equal workmanships keep its order.
+        salvage::sort_application_order(&mut salvages);
         let names: Vec<String> = salvages
             .iter()
             .filter_map(|s| Self::object(cx, s.id))

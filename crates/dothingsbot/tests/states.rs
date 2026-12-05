@@ -166,6 +166,16 @@ fn start_routes_each_job_kind() {
     for (craft, equip, expected) in cases {
         let mut game = game();
         let mut bot = running(&mut game);
+        // Bob stands next to the bot, which has a Cooking Pot (else the
+        // rations job finishes at once and the job file goes back).
+        game.add_object(GameObject {
+            id: 0x5000_0B0B,
+            name: "Bob".to_owned(),
+            object_class: ObjectClass::Player,
+            ..GameObject::default()
+        });
+        game.distances.push(((ME, 0x5000_0B0B), 1.0));
+        game.add_object(item(300, "Cooking Pot", 4));
         bot.with(&mut game, |m: &mut Machine, cx| {
             let mut bundle = ItemBundle::for_player(cx, "Bob");
             bundle.set_craft_mode(craft);
