@@ -1,0 +1,5 @@
+# Files compared or shipped byte for byte: no line-ending conversion.
+# The golden files were written by the original's own code (tools/golden).
+crates/dothingsbot/tests/golden/** -text
+# The original's resource and recipe files, shipped as they were.
+package/** -text

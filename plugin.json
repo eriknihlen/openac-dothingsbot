@@ -1,0 +1,14 @@
+{
+  "id": "openac.dothingsbot",
+  "displayName": "DoThingsBot",
+  "version": "0.1.0",
+  "entry": "dothingsbot.wasm",
+  "apiVersion": "1.15",
+  "minHostVersion": "0.2.22",
+  "permissionsVersion": 1,
+  "permissions": [
+    { "name": "chat", "note": "Reads customers' tells and gifts, answers them, and posts its status lines, as DoThingsBot did." },
+    { "name": "network", "note": "Reads a customer's TreeStats page for the 'buff' command.", "hosts": ["treestats.net"] },
+    { "name": "clipboard", "note": "Copies a log file's path or the issues page's address, where DoThingsBot opened them." }
+  ]
+}

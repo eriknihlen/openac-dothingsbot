@@ -1,0 +1,41 @@
+# DoThingsBot for OpenAC: trevis's DoThingsBot (a Decal tinker, buff, craft
+# and portal bot) ported to an OpenAC WebAssembly plugin. Its settings and
+# data files are pinned to the original's bytes by golden files the
+# original's own writer code produced (tools/golden).
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+# The plugin SDK (MIT), from the OpenAC repository, pinned to a commit of
+# its main branch.
+openac-plugin = { git = "https://github.com/eriknihlen/OpenAC", rev = "ef6d8487bd3ecfd152f75d6b26f626ef23dc8d96" }
+# .NET behaviour the original's files and chat lines depend on: number
+# text, regular expressions, System.Random, Newtonsoft.Json output (same
+# commit).
+openac-plugin-compat = { git = "https://github.com/eriknihlen/OpenAC", rev = "ef6d8487bd3ecfd152f75d6b26f626ef23dc8d96" }
+# The SDK's wire records, for tests that drive the plugin (same commit).
+ac-plugin-abi = { git = "https://github.com/eriknihlen/OpenAC", rev = "ef6d8487bd3ecfd152f75d6b26f626ef23dc8d96" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# The plugin build: a panic is a trap, so the client unloads the plugin and
+# reports why. Optimised for speed: the client counts fuel per instruction.
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
