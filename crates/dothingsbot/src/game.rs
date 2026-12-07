@@ -868,16 +868,15 @@ impl<'h, 'a> HostGame<'h, 'a> {
                         id,
                         change: ObjectChange::IdentReceived,
                     }],
-                    ObjectChangeKind::Moved => vec![BotEvent::ObjectChanged {
-                        id,
-                        change: ObjectChange::StorageChange,
-                    }],
-                    ObjectChangeKind::Updated
-                        if change.changed_fields
-                            & openac_plugin::world::changed_fields::IDENTITY
-                            != 0 =>
+                    // Decal's storage change is an item put in a pack or
+                    // wielded. The client reports those as moves, and also
+                    // a creature crossing into another cell, which is not
+                    // one; a description or property update never is.
+                    ObjectChangeKind::Moved
+                        if change.current.as_ref().is_some_and(|o| {
+                            o.is_owned || o.container_id != 0 || o.wielder_id != 0
+                        }) =>
                     {
-                        // The container (or wielder) changed.
                         vec![BotEvent::ObjectChanged {
                             id,
                             change: ObjectChange::StorageChange,
@@ -1049,6 +1048,12 @@ impl<'h, 'a> HostGame<'h, 'a> {
             {
                 object = object.with_string(StringKey::SecondaryName, v);
             }
+        }
+        // An appraisal never carries the stack size; Decal read it from the
+        // object's description, as the client's own count of a stack does
+        // (a customer's stack in the trade window, say).
+        if !world.is_owned && object.long(LongKey::StackCount, 0) == 0 && world.stack_size > 1 {
+            object.set_long(LongKey::StackCount, world.stack_size);
         }
         if let Some(p) = &props {
             if let Some((_, v)) = p

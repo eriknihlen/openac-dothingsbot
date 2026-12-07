@@ -529,3 +529,57 @@ fn the_distance_between_objects_is_flat_as_decals_distance_2d() {
     let d = dothingsbot::game::distance_2d_meters(&at(10.0, 20.0, 0.0), &at(10.025, 20.0, 40.0));
     assert!((d - 6.0).abs() < 1e-9, "{d}");
 }
+
+/// What the bot hears for an object change the client reports.
+fn heard(
+    kind: openac_plugin::world::ObjectChangeKind,
+    current: Option<openac_plugin::world::WorldObject>,
+) -> Vec<dothingsbot::game::BotEvent> {
+    dothingsbot::game::HostGame::translate(&openac_plugin::Event::ObjectChanged(
+        openac_plugin::world::ObjectChange {
+            object_id: 7,
+            kind,
+            revision: 1,
+            changed_fields: kind.fields(),
+            current,
+        },
+    ))
+}
+
+#[test]
+fn only_an_item_put_in_a_pack_or_wielded_is_a_storage_change() {
+    use dothingsbot::game::{BotEvent, ObjectChange};
+    use openac_plugin::world::{ObjectChangeKind, WorldObject};
+    let storage = vec![BotEvent::ObjectChanged {
+        id: 7,
+        change: ObjectChange::StorageChange,
+    }];
+    let other = vec![BotEvent::ObjectChanged {
+        id: 7,
+        change: ObjectChange::Other,
+    }];
+    let in_pack = WorldObject {
+        object_id: 7,
+        container_id: 0x5000_000A,
+        is_owned: true,
+        ..Default::default()
+    };
+    let wielded = WorldObject {
+        object_id: 7,
+        wielder_id: 0x5000_0B00,
+        ..Default::default()
+    };
+    let walking = WorldObject {
+        object_id: 7,
+        ..Default::default()
+    };
+    assert_eq!(
+        heard(ObjectChangeKind::Moved, Some(in_pack.clone())),
+        storage
+    );
+    assert_eq!(heard(ObjectChangeKind::Moved, Some(wielded)), storage);
+    // A creature crossing into another cell.
+    assert_eq!(heard(ObjectChangeKind::Moved, Some(walking)), other);
+    // A description or property update (a stack's count, say).
+    assert_eq!(heard(ObjectChangeKind::Updated, Some(in_pack)), other);
+}
