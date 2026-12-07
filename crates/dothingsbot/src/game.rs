@@ -765,7 +765,6 @@ mod property {
     pub const NUM_TIMES_TINKERED: u32 = 171;
     pub const IMBUED_EFFECT: u32 = 179;
     pub const BOOL_DYABLE: u32 = 100;
-    pub const DID_ICON_UNDERLAY: u32 = 52;
     pub const STRING_PLURAL_NAME: u32 = 20;
 }
 
@@ -1035,19 +1034,19 @@ impl<'h, 'a> HostGame<'h, 'a> {
                 object = object.with_double(DoubleKey::SalvageWorkmanship, f64::from(average));
             }
             if let Some((_, v)) = p
-                .data_ids
-                .iter()
-                .find(|(k, _)| *k == property::DID_ICON_UNDERLAY)
-            {
-                object.set_long(LongKey::IconUnderlay, short_icon(*v));
-            }
-            if let Some((_, v)) = p
                 .strings
                 .iter()
                 .find(|(k, _)| *k == property::STRING_PLURAL_NAME)
             {
                 object = object.with_string(StringKey::SecondaryName, v);
             }
+        }
+        // An appraisal never carries the icon underlay either; Decal read it
+        // from the object's description, which the client reports for an
+        // object the character does not own too (a customer's rare in the
+        // trade window, say).
+        if !world.is_owned && world.icon_underlay_id != 0 {
+            object.set_long(LongKey::IconUnderlay, short_icon(world.icon_underlay_id));
         }
         // An appraisal never carries the stack size; Decal read it from the
         // object's description, as the client's own count of a stack does

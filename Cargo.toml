@@ -7,7 +7,7 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-only"
@@ -16,16 +16,16 @@ publish = false
 [workspace.dependencies]
 # The plugin SDK (MIT), from the OpenAC repository, pinned to a commit of
 # its main branch.
-openac-plugin = { git = "https://github.com/eriknihlen/OpenAC", rev = "c7b4717f60168eef23e9616007bc0bd6710a93d4" }
+openac-plugin = { git = "https://github.com/eriknihlen/OpenAC", rev = "f3763eb9ccb89c4d063bed8dc8fd9782b3693138" }
 # .NET behaviour the original's files and chat lines depend on: number
 # text, regular expressions, System.Random, Newtonsoft.Json output (same
 # commit).
-openac-plugin-compat = { git = "https://github.com/eriknihlen/OpenAC", rev = "c7b4717f60168eef23e9616007bc0bd6710a93d4" }
+openac-plugin-compat = { git = "https://github.com/eriknihlen/OpenAC", rev = "f3763eb9ccb89c4d063bed8dc8fd9782b3693138" }
 # The SDK's wire records, for tests that drive the plugin (same commit).
-ac-plugin-abi = { git = "https://github.com/eriknihlen/OpenAC", rev = "c7b4717f60168eef23e9616007bc0bd6710a93d4" }
+ac-plugin-abi = { git = "https://github.com/eriknihlen/OpenAC", rev = "f3763eb9ccb89c4d063bed8dc8fd9782b3693138" }
 # The client's plugin UI state, for the window tests: they use the windows'
 # controls through it, as the client does (same commit).
-ac-plugin-ui = { git = "https://github.com/eriknihlen/OpenAC", rev = "c7b4717f60168eef23e9616007bc0bd6710a93d4" }
+ac-plugin-ui = { git = "https://github.com/eriknihlen/OpenAC", rev = "f3763eb9ccb89c4d063bed8dc8fd9782b3693138" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
