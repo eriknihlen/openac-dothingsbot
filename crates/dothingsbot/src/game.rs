@@ -1477,13 +1477,14 @@ impl Game for HostGame<'_, '_> {
     }
 }
 
-fn spell_of(s: openac_plugin::magic::SpellInfo) -> Spell {
+/// One spell of the client's table as the bot reads it (Decal's `Spell`).
+pub fn spell_of(s: openac_plugin::magic::SpellInfo) -> Spell {
     Spell {
         id: to_decal_id(s.spell_id),
         name: s.name,
         family: i32::try_from(s.family).unwrap_or(0),
         difficulty: s.difficulty,
-        school: i32::try_from(s.school).unwrap_or(0),
+        school: school_of_skill(s.school),
         is_untargeted: s.is_untargeted,
         is_fellowship: s.is_fellowship,
         icon: short_icon(s.icon_id),
@@ -1492,3 +1493,18 @@ fn spell_of(s: openac_plugin::magic::SpellInfo) -> Spell {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod fake;
+
+/// The school number the bot works with (Decal's: 1 war, 2 life, 3 item,
+/// 4 creature, 5 void) from the casting skill the client reports a spell's
+/// school as (31 creature, 32 item, 33 life, 34 war, 43 void); 0 for none.
+#[must_use]
+pub fn school_of_skill(skill: u32) -> i32 {
+    match skill {
+        34 => crate::spells::school::WAR,
+        33 => crate::spells::school::LIFE,
+        32 => crate::spells::school::ITEM,
+        31 => crate::spells::school::CREATURE,
+        43 => crate::spells::school::VOID,
+        _ => 0,
+    }
+}

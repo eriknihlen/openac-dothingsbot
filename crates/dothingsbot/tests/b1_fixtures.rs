@@ -21,15 +21,30 @@ pub fn spell(
     school: i32,
     untargeted: bool,
 ) -> Spell {
-    Spell {
-        id,
+    // Built as the client reports it and read through the bot's binding, so
+    // the tests see the client's numbering, not the bot's.
+    dothingsbot::game::spell_of(openac_plugin::magic::SpellInfo {
+        spell_id: u32::try_from(id).unwrap(),
         name: name.to_owned(),
-        family,
+        family: u32::try_from(family).unwrap(),
         difficulty,
-        school,
+        school: client_school(school),
         is_untargeted: untargeted,
-        is_fellowship: false,
-        icon: 0x1000 + id,
+        icon_id: u32::try_from(0x1000 + id).unwrap(),
+        ..Default::default()
+    })
+}
+
+/// The casting skill the client reports a school as (its `SpellInfo`
+/// documents 31 creature, 32 item, 33 life, 34 war, 43 void).
+fn client_school(school: i32) -> u32 {
+    match school {
+        1 => 34,
+        2 => 33,
+        3 => 32,
+        4 => 31,
+        5 => 43,
+        _ => 0,
     }
 }
 
