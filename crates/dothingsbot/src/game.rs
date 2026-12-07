@@ -1477,6 +1477,9 @@ impl Game for HostGame<'_, '_> {
     }
 }
 
+/// The spell table's flag for a spell cast only on the caster.
+const SELF_TARGETED_FLAG: u32 = 0x8;
+
 /// One spell of the client's table as the bot reads it (Decal's `Spell`).
 pub fn spell_of(s: openac_plugin::magic::SpellInfo) -> Spell {
     Spell {
@@ -1485,7 +1488,10 @@ pub fn spell_of(s: openac_plugin::magic::SpellInfo) -> Spell {
         family: i32::try_from(s.family).unwrap_or(0),
         difficulty: s.difficulty,
         school: school_of_skill(s.school),
-        is_untargeted: s.is_untargeted,
+        // Decal's "untargeted" is the table's self-targeted bit, not the
+        // client's `is_untargeted` (worked out from the components, false
+        // for most self buffs).
+        is_untargeted: s.raw_flags & SELF_TARGETED_FLAG != 0,
         is_fellowship: s.is_fellowship,
         icon: short_icon(s.icon_id),
     }

@@ -29,7 +29,10 @@ pub fn spell(
         family: u32::try_from(family).unwrap(),
         difficulty,
         school: client_school(school),
-        is_untargeted: untargeted,
+        // A self buff has the table's self-targeted bit; the client's own
+        // `is_untargeted` is false for one with a creature talisman.
+        raw_flags: if untargeted { 0x8 } else { 0 },
+        is_untargeted: false,
         icon_id: u32::try_from(0x1000 + id).unwrap(),
         ..Default::default()
     })
