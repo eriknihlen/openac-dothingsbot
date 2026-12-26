@@ -25,5 +25,5 @@ The plugin is built on the OpenAC plugin SDK (MIT).
 ## Changes from the original
 
 The port replaces Decal, Virindi Views and Windows mechanisms with OpenAC's
-plugin API (see `README.md`, "Differences"). The modifications were made
+plugin API (see `DIFFERENCES.md`). The modifications were made
 in 2026 by Erik Nihlén and contributors.
